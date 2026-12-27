@@ -6,17 +6,18 @@
      id        → usato nell'indirizzo (#/lavori/id)
      title     → titolo
      year      → anno ("—" = non mostrato)
-     cats      → categorie: video | motion | grafica | foto | disegno
+     cats      → categorie: video | motion | grafica | foto
      size      → forma della vignetta nella griglia: xl | l | w | t | s
      cover     → immagine della vignetta
-     preview   → (facoltativo) video muto che parte al passaggio del mouse
+     preview   → (facoltativo) video muto che parte quando la vignetta è visibile
      badge     → (facoltativo) bollino rosso sulla vignetta
      summary   → frase breve sulla vignetta
      client / role / tools → righe della scheda
      link      → (facoltativo) { label, url } sito esterno
      body      → paragrafi di descrizione
      festivals → (facoltativo) selezioni ai festival
-     media     → foto e video dentro la scheda
+     mosaic    → elementi per riga, "feature" per un orizzontale, un verticale e due dettagli
+     media     → foto e video in ordine, ratio = larghezza / altezza, full = file per lo zoom
      credits   → (facoltativo) crediti
    ========================================================= */
 
@@ -34,6 +35,11 @@ window.SITE = {
 const V = "assets/video/";
 const W = "assets/works/";
 
+function bookPage(n, caption) {
+  const src = W + "merge/partnerbook-en/" + n;
+  return { type: "img", src: src + ".webp", full: src + "-hd.webp", caption, tall: true, series: "Partner Book 2027 · EN" };
+}
+
 window.WORKS = [
   {
     id: "utopia",
@@ -42,7 +48,7 @@ window.WORKS = [
     cats: ["video", "motion", "grafica"],
     size: "xl",
     cover: W + "utopia/still-01.webp",
-    preview: V + "utopia-prev.mp4",
+    preview: V + "utopia-clip.mp4",
     badge: "3 festival",
     summary: "Montaggio, locandina e titoli per il documentario di Leonardo Saldarini",
     client: "CISA – Conservatorio internazionale di scienze audiovisive",
@@ -57,17 +63,22 @@ window.WORKS = [
       ["Filmmaker Festival, Milano", "Concorso Prospettive · novembre 2026"],
       ["Solothurner Filmtage", "Soletta · gennaio 2027"],
     ],
+    mosaic: ["feature", 3, 3],
     media: [
-      { type: "video", src: V + "utopia-titolo.mp4", poster: V + "utopia-titolo-prev.webp", caption: "Titolo animato" },
+      {
+        type: "vimeo", src: "https://player.vimeo.com/video/1216447673?h=89ec5fcc65",
+        poster: W + "utopia/still-01.webp", caption: "Trailer",
+        link: "https://www.swissfilms.ch/fr/movie/mtopia/1766ed99b94c49e59972c1b9440ed589",
+      },
       { type: "img", src: W + "utopia/locandina.webp", caption: "Locandina finale", tall: true },
+      { type: "img", src: W + "utopia/titolo-studio-1.webp", caption: "Prove di titolo: «greve»", ratio: 4/3 },
+      { type: "img", src: W + "utopia/titolo-studio-2.webp", caption: "Prove di titolo: «meno truzzo»", ratio: 4/3 },
       { type: "img", src: W + "utopia/locandina-v1.webp", caption: "Studio di locandina", tall: true },
       { type: "img", src: W + "utopia/locandina-v3.webp", caption: "…e un’altra versione", tall: true },
-      { type: "video", src: V + "utopia-cartello.mp4", caption: "Cartello iniziale" },
-      { type: "img", src: W + "utopia/still-02.webp", caption: "Fotogramma dal film" },
-      { type: "img", src: W + "utopia/titolo-studio-1.webp", caption: "Prove di titolo: «greve»" },
-      { type: "img", src: W + "utopia/titolo-studio-2.webp", caption: "Prove di titolo: «meno truzzo»" },
-      { type: "video", src: V + "utopia-coda.mp4", caption: "Titoli di coda" },
-      { type: "video", src: V + "yussef-room.mp4", poster: V + "yussef-prev.webp", caption: "La stanza di Yussef" },
+      { type: "video", src: V + "utopia-cartello.mp4", caption: "Cartello iniziale", loop: true },
+      { type: "img", src: W + "utopia/tramonto.webp", alt: "Il tramonto attraverso l’apertura circolare", ratio: 2484/1878 },
+      { type: "img", src: W + "utopia/corridoio.webp", alt: "Una figura in fondo al corridoio", ratio: 2484/1878 },
+      { type: "img", src: W + "utopia/sera.webp", alt: "Le luci di Genova al crepuscolo", ratio: 2484/1868 },
     ],
     credits: [
       ["Regia", "Leonardo Saldarini"],
@@ -94,22 +105,22 @@ window.WORKS = [
     tools: "After Effects · Premiere Pro · Photoshop · InDesign",
     body: [
       "MERGE è il primo festival in Svizzera dedicato al cinema e all’intelligenza artificiale: prima edizione dal 1° al 4 ottobre 2026 al Cinema Lux di Massagno.",
-      "Ho fatto parte del comitato di selezione dei film e ho realizzato le grafiche animate e i montaggi per il web: intro e outro in formato orizzontale e verticale, il «tappo» per lo schermo in sala e le barre con i loghi dei partner. Ho anche impaginato il Partner Book per l’edizione 2027.",
+      "Ho fatto parte del comitato di selezione dei film e ho realizzato le grafiche animate e i montaggi per il web, con intro e outro in formato orizzontale e verticale. Ho preparato il «tappo» per lo schermo in sala e impaginato il Partner Book per l’edizione 2027.",
     ],
+    mosaic: ["feature", 4, 4],
     media: [
-      { type: "video", src: V + "merge-intro.mp4", poster: V + "merge-prev.webp", caption: "Intro del festival" },
-      { type: "video", src: V + "merge-intro-reel.mp4", caption: "Intro in versione reel", vertical: true },
-      { type: "video", src: V + "merge-outro.mp4", caption: "Outro con i loghi" },
+      { type: "video", src: V + "merge-intro.mp4", poster: V + "merge-prev.webp", caption: "Intro del festival", loop: true },
+      { type: "video", src: V + "merge-intro-reel.mp4", poster: V + "merge-reel.webp", caption: "Intro in versione reel", vertical: true, loop: true },
+      { type: "video", src: V + "merge-outro.mp4", caption: "Outro con i loghi", loop: true },
       { type: "img", src: W + "merge/tappo.webp", caption: "Il «tappo» per lo schermo" },
-      { type: "img", src: W + "merge/balken.webp", caption: "Barra loghi" },
-      { type: "img", src: W + "merge/partnerbook-1.webp", caption: "Partner Book 2027 — copertina", tall: true },
-      { type: "img", src: W + "merge/partnerbook-2.webp", caption: "Indice", tall: true },
-      { type: "img", src: W + "merge/partnerbook-3.webp", caption: "La prima edizione", tall: true },
-      { type: "img", src: W + "merge/partnerbook-4.webp", caption: "I numeri del 2026", tall: true },
-      { type: "img", src: W + "merge/partnerbook-7.webp", caption: "La seconda edizione", tall: true },
-      { type: "img", src: W + "merge/partnerbook-9.webp", caption: "La mostra digitale", tall: true },
-      { type: "img", src: W + "merge/partnerbook-10.webp", caption: "Formazione", tall: true },
-      { type: "img", src: W + "merge/partnerbook-12.webp", caption: "Gli spazi", tall: true },
+      bookPage(1, "Copertina"),
+      bookPage(2, "Indice"),
+      bookPage(3, "La prima edizione"),
+      bookPage(4, "I numeri del 2026"),
+      bookPage(7, "La seconda edizione"),
+      bookPage(9, "La mostra digitale"),
+      bookPage(10, "Formazione"),
+      bookPage(12, "Gli spazi"),
     ],
   },
   {
@@ -128,9 +139,15 @@ window.WORKS = [
       "Un cortometraggio documentario su Kuray, rapper ticinese emergente che fa parte anche di un gruppo rap ticinese: la scrittura dei testi sul telefono, le sessioni in studio, il palco.",
       "Qui ho fatto tutto io: regia, fotografia, montaggio e suono.",
     ],
+    mosaic: [2, 3, 2],
     media: [
-      { type: "video", src: V + "kuray.mp4", poster: V + "kuray-prev.webp", caption: "Il documentario completo (5′39″)" },
-      { type: "img", src: W + "kuray/copertina.webp", caption: "Copertina" },
+      { type: "img", src: W + "kuray/copertina.webp", alt: "Copertina del documentario" },
+      { type: "img", src: W + "kuray/cortile.webp", alt: "Kuray nel cortile rosso" },
+      { type: "img", src: W + "kuray/studio.webp", alt: "Le luci dello studio" },
+      { type: "img", src: W + "kuray/tracce.webp", alt: "Le tracce sul portatile" },
+      { type: "img", src: W + "kuray/registrazione.webp", alt: "Una sessione di registrazione" },
+      { type: "img", src: W + "kuray/ritratto.webp", alt: "Primo piano di Kuray durante le prove" },
+      { type: "img", src: W + "kuray/microfono.webp", alt: "Kuray al microfono" },
     ],
   },
   {
@@ -160,25 +177,6 @@ window.WORKS = [
     ],
   },
   {
-    id: "gattino",
-    title: "Gattino tra i ciliegi",
-    year: "2023",
-    cats: ["motion", "disegno"],
-    size: "s",
-    cover: V + "gattino-prev.webp",
-    preview: V + "gattino-prev.mp4",
-    summary: "Esercizio di motion graphic, in loop",
-    client: "—",
-    role: "Illustrazione e animazione",
-    tools: "Illustrator · After Effects",
-    body: [
-      "Un esercizio di motion graphic: sei secondi in loop in cui un gattino bianco sbuca dal bordo dello schermo mentre cadono i petali di ciliegio. Illustrazioni vettoriali in Illustrator, animazione in After Effects.",
-    ],
-    media: [
-      { type: "video", src: V + "gattino.mp4", poster: V + "gattino-prev.webp", caption: "Il loop (con audio)", loop: true },
-    ],
-  },
-  {
     id: "these-are-not-songs",
     title: "These Are Not Songs",
     year: "2026",
@@ -192,12 +190,12 @@ window.WORKS = [
     body: [
       "Copertina per l’album «These Are Not Songs» di Thomas Zaffalon. Ho scattato io la foto, di notte col flash, e poi ci ho scritto sopra il titolo a mano, con qualche stella disegnata.",
     ],
+    mosaic: [2, 2],
     media: [
-      { type: "img", src: W + "album/cover.webp", caption: "Copertina finale" },
-      { type: "img", src: W + "album/cover-v2.webp", caption: "Versione su fondo oliva" },
-      { type: "img", src: W + "album/cover-v3.webp", caption: "Prova con firma" },
-      { type: "img", src: W + "album/foto.webp", caption: "Lo scatto di partenza" },
-      { type: "img", src: W + "album/foto-2.webp", caption: "Dal servizio fotografico", tall: true },
+      { type: "img", src: W + "album/cover.webp", caption: "Copertina finale", ratio: 1 },
+      { type: "img", src: W + "album/cover-v2.webp", caption: "Versione su fondo oliva", ratio: 1 },
+      { type: "img", src: W + "album/cover-v3.webp", caption: "Prova con firma", ratio: 1 },
+      { type: "img", src: W + "album/foto.webp", caption: "Lo scatto di partenza", ratio: 4/3 },
     ],
   },
   {
@@ -205,7 +203,7 @@ window.WORKS = [
     title: "Idros",
     year: "2026",
     cats: ["grafica"],
-    size: "w",
+    size: "xl",
     cover: W + "idros/logo-3.webp",
     summary: "Logo per un nuovo ristorante a Milano Marittima",
     client: "IDROS Milano Marittima — ristorante, cena spettacolo e club",
@@ -216,15 +214,16 @@ window.WORKS = [
       "Il logo di IDROS, ristorante con cena spettacolo e club appena aperto a Milano Marittima, disegnato per l’inaugurazione del locale: logotipo, icona e palette (blu notte, verde scuro, bordeaux e crema).",
       "La storia è partita da un altro nome: la prima proposta era il logo di un ipotetico ristorante chiamato KÓTA. Poi il nome è cambiato ed è nato IDROS.",
     ],
+    mosaic: [2, 3, 3],
     media: [
       { type: "img", src: W + "idros/logo-1.webp", caption: "Logo" },
       { type: "img", src: W + "idros/logo-3.webp", caption: "Logo su blu notte" },
       { type: "img", src: W + "idros/icona.webp", caption: "Icona" },
-      { type: "img", src: W + "idros/palette.webp", caption: "Declinazioni", tall: true },
-      { type: "img", src: W + "idros/palette-2.webp", caption: "Palette", tall: true },
-      { type: "img", src: W + "kota/logo.webp", caption: "Prima proposta: KÓTA" },
-      { type: "img", src: W + "kota/logo-bn.webp", caption: "KÓTA in positivo e negativo" },
-      { type: "img", src: W + "kota/logo-idroscalo.webp", caption: "KÓTA, variante" },
+      { type: "img", src: W + "idros/palette.webp", caption: "Declinazioni", ratio: 621/1400 },
+      { type: "img", src: W + "idros/palette-2.webp", caption: "Palette", ratio: 638/1400 },
+      { type: "img", src: W + "kota/logo.webp", caption: "Prima proposta: KÓTA", ratio: 1.414 },
+      { type: "img", src: W + "kota/logo-bn.webp", caption: "KÓTA in positivo e negativo", ratio: 1.414 },
+      { type: "img", src: W + "kota/logo-idroscalo.webp", caption: "KÓTA, variante", ratio: 1.414 },
     ],
   },
   {
@@ -234,13 +233,13 @@ window.WORKS = [
     cats: ["grafica"],
     size: "t",
     cover: W + "fodup/logo-2.webp",
-    summary: "Logo e inviti per un laboratorio di tessuti upcycled",
-    role: "Logo, etichette, inviti",
+    summary: "Logo ed etichette per un laboratorio di tessuti upcycled",
+    role: "Logo ed etichette",
     tools: "Illustrator · InDesign",
     body: [
       "Fod’UP — upcycled textiles è un laboratorio di tessuti riciclati. Il marchio è fatto di ritagli che girano intorno a un centro, come pezzi di stoffa ricuciti: logo completo, simbolo, versioni in positivo e negativo, etichette.",
-      "In più l’invito per le porte aperte di venerdì 4 dicembre 2026.",
     ],
+    mosaic: [3, 4],
     media: [
       { type: "img", src: W + "fodup/logo-1.webp", caption: "Logo completo", tall: true },
       { type: "img", src: W + "fodup/logo-2.webp", caption: "Simbolo", tall: true },
@@ -248,10 +247,7 @@ window.WORKS = [
       { type: "img", src: W + "fodup/logo-5.webp", caption: "In negativo", tall: true },
       { type: "img", src: W + "fodup/logo-4.webp", caption: "Etichette", tall: true },
       { type: "img", src: W + "fodup/logo-6.webp", caption: "Orizzontale", tall: true },
-      { type: "img", src: W + "fodup/invito-a-1.webp", caption: "Invito porte aperte — fronte" },
-      { type: "img", src: W + "fodup/invito-a-2.webp", caption: "Invito — retro" },
-      { type: "img", src: W + "fodup/invito-b-1.webp", caption: "Invito, seconda versione" },
-      { type: "img", src: W + "fodup/schizzo.webp", caption: "Dove è nato: il primo schizzo" },
+      { type: "img", src: W + "fodup/schizzo.webp", caption: "Dove è nato: il primo schizzo", ratio: 3/4 },
     ],
   },
   {
@@ -259,7 +255,7 @@ window.WORKS = [
     title: "The Fallen Hot-Dogs",
     year: "2024",
     cats: ["grafica"],
-    size: "s",
+    size: "t",
     cover: W + "fallen/mockup-1.webp",
     summary: "Logo per una band",
     client: "The Fallen Hot-Dogs",
@@ -276,66 +272,18 @@ window.WORKS = [
     title: "Nel bosco",
     year: "—",
     cats: ["foto"],
-    size: "l",
-    cover: W + "bosco/6536.webp",
+    size: "t",
+    cover: W + "bosco/6548.webp",
     summary: "Shooting fotografico per un amico",
     client: "—",
     role: "Fotografia",
     tools: "Sony",
     body: ["Uno shooting fotografico per un amico, nel bosco mentre la luce se ne va: verdi profondi, blu, pelle chiara."],
-    media: [6527, 6530, 6533, 6536, 6539, 6542, 6548, 6557, 6560, 6578, 6584, 6590].map((n) => ({
+    mosaic: [3, 2, 3],
+    media: [6548, 6539, 6542, 6560, 6557, 6590, 6578, 6584].map((n) => ({
       type: "img",
+      ratio: [6548, 6557, 6590].includes(n) ? 1600/1069 : 1069/1600,
       src: W + "bosco/" + n + ".webp",
     })),
-  },
-  {
-    id: "maschera",
-    title: "Maschera",
-    year: "2024",
-    cats: ["foto"],
-    size: "w",
-    cover: W + "maschera/6003.webp",
-    summary: "Progetto di fotografia per la scuola",
-    client: "Progetto scolastico",
-    role: "Fotografia",
-    tools: "Sony",
-    body: ["Un progetto di fotografia per la scuola: ritratti in movimento, con tempi lunghi, mosso e luce che deformano un volto fino a farlo diventare una maschera."],
-    media: [5981, 5988, 5989, 5999, 6003, 6004, 6005].map((n) => ({ type: "img", src: W + "maschera/" + n + ".webp" })),
-  },
-  {
-    id: "mont-saint-michel",
-    title: "Mont-Saint-Michel",
-    year: "2026",
-    cats: ["foto"],
-    size: "w",
-    cover: W + "msm/6505.webp",
-    summary: "Foto di una vacanza",
-    client: "—",
-    role: "Fotografia",
-    tools: "Sony",
-    body: ["Foto di una vacanza a Mont-Saint-Michel: la marea, l’abbazia, il cielo normanno."],
-    media: [6483, 6486, 6489, 6493, 6495, 6501, 6503, 6505, 6506, 6512, 6518, 6521].map((n) => ({
-      type: "img",
-      src: W + "msm/" + n + ".webp",
-    })),
-  },
-  {
-    id: "sketchbook",
-    title: "Sketchbook",
-    year: "sempre",
-    cats: ["disegno"],
-    size: "w",
-    cover: W + "sketchbook/pagina-blu.webp",
-    summary: "Maghi, gatti, mostriciattoli",
-    client: "—",
-    role: "Disegno a mano",
-    tools: "Biro · matita",
-    body: [
-      "Le pagine dei miei quaderni. Tutti i personaggi che girano per questo sito vengono da qui: il gatto col fiocco, i maghi, la rana, il mostriciattolo col coltello… e io, in versione Tina.",
-    ],
-    media: [
-      { type: "img", src: W + "sketchbook/pagina-blu.webp", caption: "Pagina a biro blu", tall: true },
-      { type: "img", src: W + "sketchbook/tina-matita.webp", caption: "Tina, a matita", tall: true },
-    ],
   },
 ];

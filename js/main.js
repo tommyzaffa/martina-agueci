@@ -19,7 +19,7 @@
   const SITE = window.SITE || {};
   const WORKS = window.WORKS || [];
   const fmt = (t) => t.replace(/µ/g, '<span class="mu">µ</span>');
-  const CAT_LABEL = { video: "Video", motion: "Motion", grafica: "Grafica", foto: "Foto", disegno: "Disegno" };
+  const CAT_LABEL = { video: "Video", motion: "Motion", grafica: "Grafica", foto: "Foto" };
 
   /* ---------- Lettere che tremano ---------- */
   function split(el) {
@@ -298,7 +298,6 @@
           <p>${w.year !== "—" ? w.year + " · " : ""}${w.cats.map((c) => CAT_LABEL[c]).join(" · ")}</p>
           <div class="card__sum"><span>${w.summary}</span></div>
         </div>
-        ${w.preview ? '<span class="card__play" aria-hidden="true">▶</span>' : ""}
         ${w.badge ? `<span class="card__badge" aria-hidden="true">${w.badge}</span>` : ""}
       </a>`;
   }
@@ -313,25 +312,71 @@
     if (!n) b.hidden = true;
   });
 
-  // anteprime video: al passaggio del mouse (desktop) o quando sono in vista (telefono)
-  function play(card) {
-    const v = $("video", card);
-    if (!v) return;
-    if (!v.src) v.src = v.dataset.src;
-    const pr = v.play();
-    if (pr) pr.then(() => card.classList.add("is-playing")).catch(() => {});
+  // Si osservano solo i video della vista attiva. Una pausa manuale resta tale.
+  const pausedByScroll = new WeakSet();
+  const vimeoOrigin = "https://player.vimeo.com";
+  function vimeoCommand(frame, method, value) {
+    frame.contentWindow?.postMessage({ method, value }, vimeoOrigin);
   }
-  function stop(card) {
-    const v = $("video", card);
-    if (!v) return;
+  function toggleTrailer(frame, visible) {
+    frame.toggleAttribute("data-visible", visible);
+    if (visible && !frame.hasAttribute("src")) {
+      frame.src = frame.dataset.vimeo;
+    } else if (!frame.inert && !frame.hasAttribute("data-paused")) {
+      vimeoCommand(frame, visible ? "play" : "pause");
+    }
+  }
+  // Fino alla conferma del lettore rimane disponibile il link a Swiss Films.
+  addEventListener("message", (e) => {
+    if (e.origin !== vimeoOrigin) return;
+    const frame = $("iframe[data-vimeo]", page);
+    if (!frame || e.source !== frame.contentWindow) return;
+    let message = e.data;
+    if (typeof message === "string") {
+      try { message = JSON.parse(message); } catch { return; }
+    }
+    const visible = frame.hasAttribute("data-visible");
+    if (message?.event === "ready") {
+      frame.inert = false;
+      for (const event of ["play", "pause", "ended"]) vimeoCommand(frame, "addEventListener", event);
+      if (!visible) vimeoCommand(frame, "pause");
+    } else if (message?.event === "play") {
+      frame.removeAttribute("data-paused");
+      if (!visible) vimeoCommand(frame, "pause");
+    } else if (message?.event === "ended" || (message?.event === "pause" && visible)) {
+      frame.setAttribute("data-paused", "");
+    }
+  });
+  function pauseVideo(v) {
+    if (v.matches("iframe")) return toggleTrailer(v, false);
+    if (v.paused) return;
+    pausedByScroll.add(v);
     v.pause();
-    card.classList.remove("is-playing");
   }
-  if (finePointer) {
-    cards.forEach((c) => { c.addEventListener("pointerenter", () => play(c)); c.addEventListener("pointerleave", () => stop(c)); });
-  } else if (!calm) {
-    const vio = new IntersectionObserver((es) => es.forEach((e) => (e.isIntersecting ? play(e.target) : stop(e.target))), { threshold: 0.65 });
-    cards.filter((c) => $("video", c)).forEach((c) => vio.observe(c));
+  const videoObserver = new IntersectionObserver((entries) => {
+    for (const { target: v, intersectionRatio } of entries) {
+      if (intersectionRatio < 0.1) {
+        pauseVideo(v);
+        continue;
+      }
+      if (v.matches("iframe")) {
+        toggleTrailer(v, true);
+        continue;
+      }
+      if (!v.paused || v.ended || (v.played.length && !pausedByScroll.has(v))) continue;
+      pausedByScroll.delete(v);
+      if (!v.src) v.src = v.dataset.src;
+      v.play().then(() => v.closest(".card")?.classList.add("is-playing"))
+        .catch(() => {}); // Se il browser blocca l'avvio restano copertina e comandi.
+    }
+  }, { threshold: 0.1 });
+  let observedVideos = [];
+  function watchVideos(container) {
+    videoObserver.disconnect();
+    videoObserver.takeRecords();
+    observedVideos.forEach(pauseVideo);
+    observedVideos = container ? $$("video, iframe[data-vimeo]", container) : [];
+    observedVideos.forEach((v) => videoObserver.observe(v));
   }
 
   // tilt 3D leggero
@@ -375,22 +420,71 @@
   const sheet = $("[data-sheet]");
   const page = $("[data-sheet-page]");
   const sheetScroll = $("[data-sheet-scroll]");
-  let current = -1, openedInside = false, lastFocus = null;
+  const lightbox = $("[data-lightbox]");
+  let current = -1, openedInside = false, lastFocus = null, closeTimer;
+
+  function syncVideos() {
+    const obscured = document.hidden || lightbox.open || sheet.classList.contains("closing");
+    const activeView = sheet.hidden ? grid : page;
+    watchVideos(obscured ? null : activeView);
+  }
+  document.addEventListener("visibilitychange", syncVideos);
+
+  function figureHTML(m, title) {
+    const ratio = m.ratio || (m.vertical ? 9/16 : m.tall ? 1/Math.SQRT2 : 16/9);
+    const label = m.alt || (m.caption ? `${m.caption} — ${title}` : title);
+    const caption = m.caption ? `<figcaption>${m.caption}</figcaption>` : "";
+    if (m.type === "vimeo") return `
+      <figure class="sp__video" style="--ratio:${ratio}">
+        <div class="sp__trailer">
+          <iframe inert title="${label}" data-vimeo="${m.src}&amp;autoplay=1&amp;muted=1&amp;playsinline=1&amp;dnt=1"
+            allow="autoplay; fullscreen; picture-in-picture" allowfullscreen></iframe>
+          <a href="${m.link}" target="_blank" rel="noopener" data-cursor="Apri">
+            <img src="${m.poster}" alt="" />
+            <span class="btn btn--red">Guarda il trailer ↗</span>
+          </a>
+        </div>
+        <figcaption>${m.caption} · <a href="${m.link}" target="_blank" rel="noopener" data-cursor="Apri">Swiss Films ↗</a></figcaption>
+      </figure>`;
+    if (m.type === "video") return `
+      <figure class="sp__video" style="--ratio:${ratio}">
+        <video muted playsinline controls preload="metadata" aria-label="${label}"
+          ${m.loop ? "loop" : ""} ${m.poster ? `poster="${m.poster}"` : ""} src="${m.src}"></video>
+        ${caption}
+      </figure>`;
+    return `
+      <figure class="sp__img" style="--ratio:${ratio}" data-full="${m.full || m.src}" data-series="${m.series || ""}">
+        <button type="button" aria-label="Ingrandisci ${label}" aria-haspopup="dialog">
+          <img src="${m.src}" alt="${label}" loading="lazy" decoding="async" />
+        </button>
+        ${caption}
+      </figure>`;
+  }
 
   function mediaHTML(w) {
-    const vids = w.media.filter((m) => m.type === "video");
-    const imgs = w.media.filter((m) => m.type === "img");
-    const v = vids.map((m) => `
-      <figure class="sp__video ${m.vertical ? "sp__video--vertical" : ""}">
-        <div class="vbox"><video controls playsinline preload="metadata" ${m.loop ? "loop" : ""} ${m.poster ? `poster="${m.poster}"` : ""} src="${m.src}"></video></div>
-        ${m.caption ? `<figcaption>${m.caption}</figcaption>` : ""}
-      </figure>`).join("");
-    const g = imgs.map((m) => `
-      <figure class="sp__img" data-full="${m.src}">
-        <img src="${m.src}" alt="${m.caption ? m.caption + " — " : ""}${w.title}" loading="lazy" decoding="async" />
-        ${m.caption ? `<figcaption>${m.caption}</figcaption>` : ""}
-      </figure>`).join("");
-    return (v ? `<div class="sp__videos">${v}</div>` : "") + (g ? `<div class="sp__gallery">${g}</div>` : "");
+    let html = "";
+    let start = 0;
+    for (let row = 0; start < w.media.length; row++) {
+      const layout = w.mosaic?.[row] || 2;
+      const feature = layout === "feature" && w.media.length - start >= 4;
+      const count = feature ? 4 : (layout > 0 ? layout : 2);
+      const items = w.media.slice(start, start + count);
+      const series = items[0].series;
+      if (series && series !== w.media[start - 1]?.series) {
+        html += `<div class="sp__series"><h3>${series}</h3>
+          <button class="btn btn--small" data-read data-cursor="Leggi" aria-haspopup="dialog">Sfoglia ↗</button></div>`;
+      }
+      const variant = feature ? "feature" : items.length;
+      const reel = feature && items[1].vertical ? " sp__row--reel" : "";
+      const figures = items.map((m) => figureHTML(m, w.title));
+      // Su telefono le righe da quattro si dividono in due coppie proporzionate.
+      const content = variant === 4
+        ? `<div class="sp__pair">${figures.slice(0, 2).join("")}</div><div class="sp__pair">${figures.slice(2).join("")}</div>`
+        : figures.join("");
+      html += `<div class="sp__row sp__row--${variant}${reel}">${content}</div>`;
+      start += items.length;
+    }
+    return `<div class="sp__gallery">${html}</div>`;
   }
 
   function render(i) {
@@ -423,34 +517,37 @@
 
   function openSheet(id) {
     const i = WORKS.findIndex((w) => w.id === id);
-    if (i < 0) return closeSheet(true);
+    if (i < 0) return closeSheet();
     const wasOpen = !sheet.hidden;
-    $$("video", page).forEach((v) => v.pause());
+    clearTimeout(closeTimer);
+    sheet.classList.remove("closing");
+    if (lightbox.open) lightbox.close();
     current = i;
     render(i);
     if (!wasOpen) {
       lastFocus = document.activeElement;
       sheet.hidden = false;
-      sheet.classList.remove("closing");
       sheet.classList.add("opening");
       root.style.overflow = "hidden";
-      cards.forEach(stop);
       clearTimeout(scriptTimer);
       $("[data-close]").focus({ preventScroll: true });
     } else {
       page.animate([{ opacity: 0, transform: "translateX(30px)" }, { opacity: 1, transform: "none" }], { duration: 350, easing: "ease-out" });
     }
+    syncVideos();
   }
-  function closeSheet(silent) {
-    if (sheet.hidden) return;
-    $$("video", page).forEach((v) => v.pause());
+  function closeSheet() {
+    if (sheet.hidden || sheet.classList.contains("closing")) return;
+    if (lightbox.open) lightbox.close();
+    watchVideos(null);
     sheet.classList.remove("opening");
     sheet.classList.add("closing");
-    setTimeout(() => {
+    closeTimer = setTimeout(() => {
       sheet.hidden = true;
       sheet.classList.remove("closing");
       page.innerHTML = "";
       root.style.overflow = "";
+      syncVideos();
       document.title = "Martina Agueci — video editor, motion & graphic designer";
       if (lastFocus && lastFocus.focus) lastFocus.focus({ preventScroll: true });
       if (heroVisible) runScript();
@@ -478,28 +575,85 @@
   page.addEventListener("click", (e) => {
     const n = e.target.closest(".sp__next");
     if (n) { e.preventDefault(); go(1); return; }
-    const f = e.target.closest(".sp__img");
-    if (f) openLightbox(f.dataset.full, $("img", f).alt);
+    const read = e.target.closest("[data-read]");
+    const f = read ? $(".sp__img", read.closest(".sp__series").nextElementSibling) : e.target.closest(".sp__img");
+    if (f) openLightbox(f);
   });
   addEventListener("keydown", (e) => {
-    if (!lightbox.hidden) { if (e.key === "Escape") closeLightbox(); return; }
+    if (lightbox.open) {
+      if (e.key === "ArrowRight") stepImage(1);
+      if (e.key === "ArrowLeft") stepImage(-1);
+      return;
+    }
     if (sheet.hidden) return;
     if (e.key === "Escape") requestClose();
     if (e.key === "ArrowRight" && !e.target.closest("video")) go(1);
     if (e.key === "ArrowLeft" && !e.target.closest("video")) go(-1);
     if (e.key === "Tab") { // focus dentro la scheda
-      const f = $$("button, a, video", sheet).filter((x) => x.offsetParent !== null);
+      const f = $$("button, a, video, iframe:not([inert])", sheet).filter((x) => x.offsetParent !== null);
       if (!f.length) return;
       if (e.shiftKey && document.activeElement === f[0]) { e.preventDefault(); f[f.length - 1].focus(); }
       else if (!e.shiftKey && document.activeElement === f[f.length - 1]) { e.preventDefault(); f[0].focus(); }
     }
   });
 
-  const lightbox = $("[data-lightbox]");
+  /* ---------- Immagini a pieno schermo ---------- */
   const lbImg = $("[data-lb-img]");
-  function openLightbox(src, alt) { lbImg.src = src; lbImg.alt = alt || ""; lightbox.hidden = false; }
-  function closeLightbox() { lightbox.hidden = true; lbImg.src = ""; }
-  lightbox.addEventListener("click", closeLightbox);
+  const lbStage = $("[data-lb-stage]");
+  const lbZoom = $("[data-lb-zoom]");
+  let gallery = [], imageIndex = 0;
+  function setZoom(zoomed) {
+    lbStage.classList.toggle("is-zoomed", zoomed);
+    lbZoom.setAttribute("aria-pressed", String(zoomed));
+    lbZoom.textContent = zoomed ? "− Zoom" : "+ Zoom";
+    lbStage.scrollTo(0, 0);
+  }
+  function stepImage(delta) {
+    imageIndex = (imageIndex + delta + gallery.length) % gallery.length;
+    const figure = gallery[imageIndex];
+    setZoom(false);
+    lbImg.classList.toggle("book-page", !!figure.dataset.series);
+    lbImg.src = figure.dataset.full;
+    lbImg.alt = $("img", figure).alt;
+    $("[data-lb-title]").textContent = $("figcaption", figure)?.textContent || lbImg.alt;
+  }
+  function openLightbox(figure) {
+    gallery = $$(".sp__img", page).filter((f) => f.dataset.series === figure.dataset.series);
+    imageIndex = gallery.indexOf(figure);
+    $("[data-lb-nav]").hidden = gallery.length < 2;
+    stepImage(0);
+    lightbox.showModal();
+    syncVideos();
+  }
+  function toggleZoom(event) {
+    if (lbZoom.hidden) return;
+    const rect = lbImg.getBoundingClientRect();
+    const zoomed = !lbStage.classList.contains("is-zoomed");
+    setZoom(zoomed);
+    if (!zoomed || event.target !== lbImg) return;
+    const x = (event.clientX - rect.left) / rect.width;
+    const y = (event.clientY - rect.top) / rect.height;
+    lbStage.scrollTo(x * lbImg.width - lbStage.clientWidth / 2, y * lbImg.height - lbStage.clientHeight / 2);
+  }
+  function updateZoom() {
+    if (!lightbox.open || lbStage.classList.contains("is-zoomed")) return;
+    const fits = lbImg.width >= lbImg.naturalWidth;
+    lbZoom.hidden = fits;
+    lbImg.classList.toggle("fits", fits);
+  }
+  lbImg.addEventListener("load", updateZoom);
+  new ResizeObserver(updateZoom).observe(lbImg);
+  lbImg.addEventListener("click", toggleZoom);
+  lbZoom.addEventListener("click", toggleZoom);
+  $("[data-lb-prev]").addEventListener("click", () => stepImage(-1));
+  $("[data-lb-next]").addEventListener("click", () => stepImage(1));
+  $("[data-lb-close]").addEventListener("click", () => lightbox.close());
+  lbStage.addEventListener("click", (e) => { if (e.target === lbStage) lightbox.close(); });
+  lightbox.addEventListener("close", () => {
+    lbImg.removeAttribute("src");
+    gallery = [];
+    syncVideos();
+  });
 
   /* ---------- PERCORSO: pellicola orizzontale ---------- */
   const path = $("[data-path]");
@@ -595,6 +749,7 @@
     $$(".hero__line").forEach((l, i) => setTimeout(() => l.classList.add("in"), i * 160));
     setTimeout(runScript, calm ? 0 : 450);
     sizePath(); onScroll(); route();
+    if (sheet.hidden) syncVideos();
   }
   async function leader() {
     const el = $(".leader");
