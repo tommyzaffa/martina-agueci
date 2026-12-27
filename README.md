@@ -1,6 +1,6 @@
 # Martina Agueci — portfolio
 
-Sito statico (HTML, CSS e JavaScript, nessuna libreria), online su https://tommyzaffa.github.io/martina-agueci/.
+Sito statico (HTML, CSS e JavaScript, nessuna libreria), online su https://martinagueci.com/.
 Le pagine `.html` sono generate: si modificano i file qui sotto e poi si lancia
 
 ```bash
@@ -50,22 +50,18 @@ Per il trailer di µtopia, `src` è il lettore Vimeo, che parte al clic, e `link
 I personaggi vengono dai file fatti da Martina con la tavoletta. Ognuno è un solo `.webp` in `assets/cast/` con i pezzi separati (corpo, pupille, palpebre, braccia, coda); `js/cast-data.js` dice dove va ogni pezzo.
 Tremano, sbattono gli occhi, seguono il puntatore e si possono tirare. Al computer le barre dei lavori seguono il mouse e la pagina scorre libera; sul telefono si aprono scorrendo. Con «riduci movimento» attivo nel sistema restano fermi.
 
-## Collegare il dominio martinagueci.com
+## Il dominio martinagueci.com
 
-Il file `CNAME.pronto` contiene già il dominio, ma con quel nome GitHub lo ignora. Va attivato **solo dopo** l'acquisto: con un `CNAME` vero GitHub manda tutti i visitatori sul dominio, e se non esiste ancora il sito non si apre più.
+Il dominio è registrato su Porkbun e punta a GitHub Pages con due record DNS:
 
-1. Compra il dominio e, nel pannello DNS, aggiungi:
-   - quattro record `A` su `@`: `185.199.108.153`, `185.199.109.153`, `185.199.110.153`, `185.199.111.153`
-   - un record `CNAME` su `www`: `tommyzaffa.github.io`
-2. Attiva il file, rigenera le pagine e fai il push:
+| Tipo | Host | Valore |
+| --- | --- | --- |
+| `ALIAS` | vuoto | `tommyzaffa.github.io` |
+| `CNAME` | `www` | `tommyzaffa.github.io` |
 
-```bash
-git mv CNAME.pronto CNAME && node build.mjs && git add -A && git commit -m "Dominio martinagueci.com" && git push
-```
-
-3. Su GitHub, in Settings → Pages, aspetta il controllo DNS e spunta «Enforce HTTPS».
-
-Con `CNAME` presente, `build.mjs` usa il dominio in sitemap, robots, indirizzi canonici e anteprime social. I vecchi link `tommyzaffa.github.io/martina-agueci` portano da soli al dominio nuovo.
+Il file `CNAME` dice a GitHub quale dominio usare: non va cancellato né rinominato finché il dominio è attivo.
+`build.mjs` lo legge e usa quell'indirizzo in sitemap, robots, indirizzi canonici e anteprime social. I vecchi link `tommyzaffa.github.io/martina-agueci` portano da soli al dominio.
+Se un giorno il dominio non venisse rinnovato, si toglie il file `CNAME`, si rilancia `node build.mjs` e il sito torna all'indirizzo di GitHub.
 
 ## Cookie e servizi esterni
 
