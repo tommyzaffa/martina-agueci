@@ -73,7 +73,7 @@ ${main(R)}
   <footer class="foot" data-foot${footer ? "" : " hidden"}>
     <a class="foot__mail" href="mailto:${SITE.email}">${SITE.email}</a>
     <p>${SITE.socials.map((s) => `<a href="${s.url}" ${ext}>${s.label}</a>`).join("")}</p>
-    <p class="foot__legal">${legal(R, page)}<span>© 2026 Martina Agueci</span></p>
+    <p class="foot__legal">${legal(R, page)}<span>© 2026 Martina Agueci</span><span>Sito di <a href="${SITE.credit.url}" ${ext}>${SITE.credit.name}</a></span></p>
     <div class="stage foot__cat" data-actor="gattino" data-enter="no" aria-hidden="true"></div>
   </footer>
   <script src="${R}${ver("js/cast-data.js")}" defer></script>

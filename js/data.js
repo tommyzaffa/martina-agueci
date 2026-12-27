@@ -30,6 +30,7 @@ window.SITE = {
   email: "agutina2874@gmail.com",
   phone: "", // vuoto = il pulsante del telefono non compare
   place: "Losone, Ticino (CH)",
+  credit: { name: "Thomas Zaffalon", url: "https://tommyzaffa.com/" }, // chi ha fatto il sito, nel piede
   socials: [
     { label: "Instagram", url: "https://www.instagram.com/_tina0.__/" },
     { label: "LinkedIn", url: "https://www.linkedin.com/in/martina-agueci-1a70b9258/" },
@@ -364,7 +365,7 @@ window.LEGAL = {
       desc: "Le condizioni d’uso del sito di Martina Agueci.",
       rows: [
         ["Il sito", ["È il mio portfolio: si guarda liberamente e non vende nulla. Se lo usi, accetti queste condizioni."]],
-        ["Disegni e testi", [`I disegni, i testi e la grafica del sito sono miei, tutti i diritti riservati. Per usarli, anche solo in parte, chiedimi prima il permesso a ${mail}.`]],
+        ["Disegni e testi", [`I disegni e i testi sono miei, tutti i diritti riservati. Per usarli, anche solo in parte, chiedimi prima il permesso a ${mail}.`]],
         ["Lavori", [`Film, loghi, foto e video fatti per o con altre persone, scuole, festival e aziende appartengono anche ai rispettivi titolari. Qui li mostro per raccontare il mio lavoro. Se qualcosa che ti riguarda non dovrebbe esserci, scrivimi e lo sistemo.`]],
         ["Condividere", ["I link alle pagine si possono condividere quanto si vuole."]],
         ["Altri siti", ["Alcuni link portano fuori da qui. Non controllo quei siti e non rispondo di quello che contengono."]],
