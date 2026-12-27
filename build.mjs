@@ -6,21 +6,23 @@ import crypto from "node:crypto";
 import { fileURLToPath } from "node:url";
 
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
-const SITE_URL = "https://tommyzaffa.github.io/martina-agueci/";
 const read = (f) => fs.readFileSync(path.join(ROOT, f), "utf8");
+// se c'è il file CNAME gli indirizzi sono quelli del dominio, altrimenti quelli di GitHub (vedi README)
+const SITE_URL = fs.existsSync(path.join(ROOT, "CNAME")) ? `https://${read("CNAME").trim()}/` : "https://tommyzaffa.github.io/martina-agueci/";
 const ver = (f) => f + "?v=" + crypto.createHash("md5").update(read(f)).digest("hex").slice(0, 8);
 
 const window = {};
 vm.runInNewContext(read("js/data.js"), { window });
-const { SITE, WORKS, ABOUT, PATH, SCHOOL } = window;
+const { SITE, WORKS, ABOUT, PATH, SCHOOL, LEGAL } = window;
 const CAT = { video: "Video", motion: "Motion", grafica: "Grafica", foto: "Foto" };
-const LILAC = "#C5ABF2", YELLOW = "#FFE75E", ORANGE = "#FF9D57", BLUE = "#83BFF2";
+const LILAC = "#C5ABF2", YELLOW = "#FFE75E", ORANGE = "#FF9D57", BLUE = "#83BFF2", GREEN = "#8FD0AC";
 const strip = (t) => t.replace(/<[^>]+>/g, "").replace(/&amp;/g, "&");
 const attr = (t) => strip(t).replace(/&/g, "&amp;").replace(/"/g, "&quot;");
 const cats = (w) => w.cats.map((c) => CAT[c]).join(", ");
 const year = (w) => (w.year && w.year !== "—" ? w.year : "");
 const lines = (l) => l.map((t) => `<span class="ln">${t}</span>`).join(" ");
 const ext = 'target="_blank" rel="noopener"';
+const legal = (R, page) => LEGAL.pages.map((p) => `<a href="${R}${p.id}/"${p.id === page ? ' aria-current="page"' : ""}>${p.label}</a>`).join("");
 
 function layout({ file, title, desc, color, page, main, footer = true }) {
   const depth = file.split("/").length - 1, R = "../".repeat(depth), home = R || "./";
@@ -43,9 +45,7 @@ function layout({ file, title, desc, color, page, main, footer = true }) {
   <meta name="twitter:card" content="summary_large_image" />
   <link rel="icon" type="image/png" href="${R}assets/favicon.png" />
   <link rel="apple-touch-icon" href="${R}assets/apple-touch-icon.png" />
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Anybody:wdth,wght@50..150,400..900&amp;display=swap" rel="stylesheet" />
+  <link rel="preload" as="font" type="font/woff2" href="${R}assets/fonts/anybody-latin.woff2" crossorigin />
   ${page === "home" ? `<link rel="preload" as="image" href="assets/cast/tina.webp" />\n  ` : ""}<link rel="stylesheet" href="${R}${ver("css/style.css")}" />
   <script>
     document.documentElement.classList.add("js");${page === "home" ? `
@@ -72,7 +72,8 @@ ${main(R)}
   </main>
   <footer class="foot" data-foot${footer ? "" : " hidden"}>
     <a class="foot__mail" href="mailto:${SITE.email}">${SITE.email}</a>
-    <p>${SITE.socials.map((s) => `<a href="${s.url}" ${ext}>${s.label}</a>`).join("")}<span>© 2026 Martina Agueci</span></p>
+    <p>${SITE.socials.map((s) => `<a href="${s.url}" ${ext}>${s.label}</a>`).join("")}</p>
+    <p class="foot__legal">${legal(R, page)}<span>© 2026 Martina Agueci</span></p>
     <div class="stage foot__cat" data-actor="gattino" data-enter="no" aria-hidden="true"></div>
   </footer>
   <script src="${R}${ver("js/cast-data.js")}" defer></script>
@@ -97,8 +98,9 @@ layout({
   main: (R) => `    <section class="hero" data-hero>
       <h1 class="vh">Martina Agueci</h1>
       <canvas aria-hidden="true"></canvas>
+      <p class="hero__note">Tutti i disegnini del sito li ho fatti io.</p>
       <button class="hero__swap" type="button" data-swap>Cambia personaggio</button>
-      <p>Video editor, motion e graphic designer.<br />Monto video, animo cose e disegno maghi.</p>
+      <p class="hero__who">Video editor, motion e graphic designer.<br />Monto video, animo cose e disegno maghi.</p>
       <a class="hero__go" href="#lavori">Guarda i lavori</a>
     </section>
     <section class="shelf" id="lavori" data-bars style="--n:${WORKS.length}" aria-labelledby="t-lavori">
@@ -169,13 +171,14 @@ layout({
   file: "contatti/index.html", page: "contact", color: ORANGE, footer: false,
   title: "Contatti — Martina Agueci",
   desc: "Un montaggio, un titolo animato, un logo, una locandina, un mago. Scrivimi.",
-  main: () => `    <section class="top contact">
+  main: (R) => `    <section class="top contact">
       <h1 class="big" data-stretch>${lines(["Facciamo", "qualcosa insieme?"])}</h1>
       <div class="contact__body" data-in>
         <p>Un montaggio, un titolo animato, un logo, una locandina, un mago. Scrivimi.</p>
         <p class="contact__mail"><a href="mailto:${SITE.email}">${SITE.email}</a><button type="button" data-copy="${SITE.email}" aria-live="polite">Copia</button></p>
         ${SITE.phone ? `<p><a href="tel:${SITE.phone.replace(/\s+/g, "")}">${SITE.phone}</a></p>` : ""}
         <p class="contact__links">${SITE.socials.map((s) => `<a href="${s.url}" ${ext}>${s.label}</a>`).join("")}<span>${SITE.place}</span></p>
+        <p class="contact__legal">${legal(R)}</p>
       </div>
       <div class="stage contact__cat" data-actor="papillon" data-greeter aria-hidden="true"></div>
     </section>`,
@@ -189,8 +192,8 @@ function figure(m, title, R) {
   const cap = m.caption ? `<figcaption>${m.caption}</figcaption>` : "";
   if (m.type === "vimeo") return `<figure class="m m--video" style="--ratio:${ratio}">
           <div class="m__trailer">
-            <iframe inert title="${label}" data-vimeo="${m.src}&amp;autoplay=1&amp;muted=1&amp;playsinline=1&amp;dnt=1" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen></iframe>
-            <a href="${m.link}" ${ext}><img src="${R}${m.poster}" alt="" /><span>Guarda il trailer</span></a>
+            <iframe inert title="${label}" data-vimeo="${m.src}&amp;autoplay=1&amp;playsinline=1&amp;dnt=1" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen></iframe>
+            <a href="${m.link}" ${ext} data-trailer><img src="${R}${m.poster}" alt="" /><span><b>Guarda il trailer</b><small>Si apre il lettore di Vimeo</small></span></a>
           </div>
           <figcaption>${m.caption}, su <a href="${m.link}" ${ext}>Swiss Films</a></figcaption>
         </figure>`;
@@ -240,6 +243,19 @@ WORKS.forEach((w, i) => {
   });
 });
 
+/* ---------- privacy, termini, cookie ---------- */
+LEGAL.pages.forEach((p) => layout({
+  file: `${p.id}/index.html`, page: p.id, color: GREEN, title: `${p.label} — Martina Agueci`, desc: p.desc,
+  main: () => `    <section class="top legal">
+      <h1 class="big" data-stretch>${lines(p.lines)}</h1>
+      <div class="stage legal__who" data-actor="${p.actor}" aria-hidden="true"></div>
+    </section>
+    <div class="list legal__text">
+${p.rows.map(([h, t]) => `      <section class="row"><h2>${h}</h2><div>${t.map((x) => `<p>${x}</p>`).join("")}</div></section>`).join("\n")}
+      <p class="legal__date">Ultimo aggiornamento: ${LEGAL.updated}</p>
+    </div>`,
+}));
+
 /* ---------- 404 ---------- */
 layout({
   file: "404.html", page: "lost", color: BLUE, footer: false, title: "Pagina non trovata — Martina Agueci", desc: "Questa pagina non esiste.",
@@ -253,6 +269,8 @@ let e404 = read("404.html"); // la 404 viene servita da qualsiasi percorso: indi
 e404 = e404.replace(/(href|src)="(?!https?:|#|mailto:|data:)(?:\.\/)?([^"]*)"/g, `$1="${new URL(SITE_URL).pathname}$2"`);
 fs.writeFileSync(path.join(ROOT, "404.html"), e404);
 
-/* ---------- mappa del sito ---------- */
-const urls = ["", "chi-sono/", "contatti/", ...WORKS.map((w) => `lavori/${w.id}/`)];
+/* ---------- per i motori di ricerca ---------- */
+const urls = ["", "chi-sono/", "contatti/", ...WORKS.map((w) => `lavori/${w.id}/`), ...LEGAL.pages.map((p) => `${p.id}/`)];
 fs.writeFileSync(path.join(ROOT, "sitemap.xml"), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.map((u) => `  <url><loc>${SITE_URL}${u}</loc></url>`).join("\n")}\n</urlset>\n`);
+fs.writeFileSync(path.join(ROOT, "robots.txt"), `User-agent: *\nAllow: /\n\nSitemap: ${SITE_URL}sitemap.xml\n`);
+console.log("Indirizzo del sito:", SITE_URL);

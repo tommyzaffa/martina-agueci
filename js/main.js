@@ -9,6 +9,7 @@
   const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   history.scrollRestoration = "manual";
+  $$('head link[rel*="icon"]').forEach((l) => (l.href = l.href)); // indirizzo assoluto: resta giusto anche dopo un cambio pagina
 
   /* ---------- titoli elastici ----------
      Ogni riga riempie la larghezza: vicino al puntatore le lettere si allargano, le altre si stringono. */
@@ -74,8 +75,7 @@
   const say = (f, method, value) => f.contentWindow?.postMessage({ method, value }, VIMEO);
   function trailer(f, on) {
     f.toggleAttribute("data-visible", on);
-    if (on && !f.hasAttribute("src")) f.src = f.dataset.vimeo;
-    else if (!f.inert && !f.hasAttribute("data-paused")) say(f, on ? "play" : "pause");
+    if (!f.inert && !f.hasAttribute("data-paused")) say(f, on ? "play" : "pause");
   }
   addEventListener("message", (e) => { // finché il lettore non risponde resta la copertina con il link
     if (e.origin !== VIMEO) return;
@@ -85,6 +85,12 @@
     if (m?.event === "ready") { f.inert = false; for (const n of ["play", "pause", "ended"]) say(f, "addEventListener", n); if (!on) say(f, "pause"); }
     else if (m?.event === "play") { f.removeAttribute("data-paused"); if (!on) say(f, "pause"); }
     else if (m?.event === "ended" || (m?.event === "pause" && on)) f.setAttribute("data-paused", "");
+  });
+  document.addEventListener("click", (e) => { // Vimeo si carica solo se si preme: prima, nessun contatto e nessun cookie
+    const a = e.target.closest("[data-trailer]"), f = a?.previousElementSibling; if (!f || e.metaKey || e.ctrlKey || e.shiftKey) return;
+    if (!f.hasAttribute("src")) { f.src = f.dataset.vimeo; f.asked = performance.now(); a.classList.add("is-loading"); setTimeout(() => a.classList.remove("is-loading"), 5000); }
+    else if (performance.now() - f.asked > 5000) return; // il lettore non risponde: il link porta a Swiss Films
+    e.preventDefault();
   });
   const halt = (v) => { if (v.matches("iframe")) return trailer(v, false); if (!v.paused) { byScroll.add(v); v.pause(); } };
   const watch = new IntersectionObserver((es) => es.forEach(({ target: v, intersectionRatio: q }) => {
@@ -164,6 +170,9 @@
     const y = scrollY, p = document.body.dataset.page, line = p === "home" ? innerHeight * 0.7 : 40;
     nav.classList.toggle("is-past", y > line);
     if (y > 160 && y > lastY + 4) nav.classList.add("is-away"); else if (y < lastY - 4 || y <= 160) nav.classList.remove("is-away");
+    // al computer i filtri dei lavori stanno in cima alla sezione: lì il menu si toglie di mezzo
+    const top = T.fine && p === "home" && innerWidth >= 760 ? $("#lavori").getBoundingClientRect().top : 1e4;
+    if (top < 50 && top > -60) nav.classList.add("is-away");
     lastY = y;
   }
   addEventListener("scroll", onScroll, { passive: true });
@@ -197,7 +206,7 @@
   }
   const cache = new Map();
   const pull = (url) => { const u = url.split("#")[0]; if (!cache.has(u)) cache.set(u, fetch(u).then((r) => { if (!r.ok) throw r.status; return r.text(); }).catch((e) => { cache.delete(u); throw e; })); return cache.get(u); };
-  let busy = false;
+  let busy = false, shown = location.pathname;
   async function go(url, { push = true, from = null, y = 0 } = {}) {
     if (busy) return; busy = true;
     const guess = from?.color;
@@ -215,7 +224,7 @@
       $("nav", nav).replaceWith(document.adoptNode($("[data-nav] nav", doc)));
       $(".nav__brand", nav).href = $(".nav__brand", doc).href;
       Object.assign(document.body.dataset, { page: doc.body.dataset.page, color: doc.body.dataset.color }); document.body.setAttribute("style", doc.body.getAttribute("style"));
-      document.title = doc.title;
+      document.title = doc.title; shown = new URL(url).pathname;
       for (const s of ['meta[name="theme-color"]', 'meta[name="description"]']) $(s)?.setAttribute("content", $(s, doc)?.getAttribute("content") || "");
       $('link[rel="canonical"]').href = $('link[rel="canonical"]', doc).href;
       const target = location.hash && document.getElementById(decodeURIComponent(location.hash.slice(1)));
@@ -223,8 +232,9 @@
       start(); lastY = scrollY; onScroll(); $("#main").focus({ preventScroll: true });
       if (!T.calm) await veil.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 260, easing: "ease-out" }).finished;
       veil.hidden = true; pane.getAnimations().forEach((a) => a.cancel());
-    } catch (e) { location.href = url; }
+    } catch (e) { location.href = url; return; }
     busy = false;
+    if (location.pathname !== shown) go(location.href, { push: false, y: history.state?.y || 0 }); // «indietro» premuto durante il passaggio
   }
   const inside = (a) => a && a.origin === location.origin && !a.target && !a.hasAttribute("download") && a.pathname.startsWith(new URL(T.root).pathname);
   document.addEventListener("click", (e) => {

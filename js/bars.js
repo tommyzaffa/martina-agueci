@@ -1,7 +1,8 @@
 /* ==========================================================
    I LAVORI
    Barre colore (quelle della TV): una aperta, le altre chiuse.
-   Si aprono col mouse, scorrendo, col dito o da tastiera.
+   Al computer si aprono muovendo il mouse e la pagina scorre libera;
+   sul telefono si aprono scorrendo o toccandole. Sempre da tastiera.
    ========================================================== */
 (() => {
   "use strict";
@@ -22,7 +23,7 @@
       signal.addEventListener("abort", () => { io.disconnect(); ro.disconnect(); T.stop(this.tick); });
       this.size();
 
-      // l'ultimo gesto vince: mouse, scorrimento o tastiera
+      // l'ultimo gesto vince: mouse, scorrimento (solo touch) o tastiera
       this.box.addEventListener("pointermove", (e) => {
         if (e.pointerType !== "mouse" || (e.clientX === this.lx && e.clientY === this.ly)) return;
         this.lx = e.clientX; this.ly = e.clientY;
@@ -30,7 +31,7 @@
         const u = this.side ? (e.clientX - r.left) / r.width : (e.clientY - r.top) / r.height;
         this.open(v[clamp(Math.floor(u * v.length), 0, v.length - 1)]);
       }, opt);
-      addEventListener("scroll", () => {
+      if (!T.fine) addEventListener("scroll", () => {
         if (!this.seen) return;
         const r = el.getBoundingClientRect(), range = r.height - innerHeight, p = clamp(-r.top / range, 0, 0.9999), v = this.visible(), k = Math.floor(p * v.length);
         if (k !== this.pick) { this.pick = k; this.open(v[k]); }

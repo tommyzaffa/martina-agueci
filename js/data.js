@@ -47,7 +47,7 @@ window.ABOUT = {
   sheet: [
     ["Nome", "Martina «Tina» Agueci"],
     ["Classe", "Video editor · Motion &amp; graphic designer"],
-    ["Base", "Losone, Ticino 🇨🇭"],
+    ["Base", "Losone, Ticino (CH)"],
     ["Lingue", "Italiano (madrelingua) · Inglese (B1)"],
   ],
   powers: ["Montaggio e post-produzione", "Motion graphics", "Grafica e web design", "Camera live e fotografia", "Presa diretta", "Animazione, 3D (base), disegno a mano e digitale"],
@@ -338,3 +338,50 @@ window.WORKS = [
     })),
   },
 ];
+
+/* ---------- privacy, termini, cookie ----------
+   [titolo, testo]. Se il sito cambia (statistiche, moduli, nuovi video esterni…) vanno aggiornati. */
+const mail = `<a href="mailto:${window.SITE.email}">${window.SITE.email}</a>`;
+const out = (url, label) => `<a href="${url}" target="_blank" rel="noopener">${label}</a>`;
+window.LEGAL = {
+  updated: "28 dicembre 2026",
+  pages: [
+    {
+      id: "privacy", label: "Privacy", lines: ["Privacy"], actor: "gattone",
+      desc: "Come vengono trattati i dati di chi visita il sito di Martina Agueci.",
+      rows: [
+        ["In breve", ["Questo sito non raccoglie dati su di te. Non ci sono statistiche, pubblicità, moduli da compilare o profili."]],
+        ["Chi se ne occupa", [`Il sito è mio: Martina Agueci, Losone, Ticino (Svizzera). Per qualsiasi domanda sui tuoi dati scrivimi a ${mail}.`]],
+        ["Chi ospita il sito", [`Le pagine stanno su GitHub Pages, un servizio di GitHub Inc. (Stati Uniti). Quando ne apri una, GitHub registra il tuo indirizzo IP per ragioni di sicurezza. È indispensabile per mostrarti il sito e proteggerlo, e io quei dati non li vedo. I dettagli sono nell’${out("https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement", "informativa di GitHub")}.`]],
+        ["Se mi scrivi", ["La tua email arriva in una casella Gmail, gestita da Google. Uso il tuo indirizzo e quello che mi scrivi solo per risponderti e per l’eventuale lavoro insieme. Non li passo a nessun altro e li tengo finché servono, o finché lo chiede la legge."]],
+        ["Il trailer di µtopia", [`Il video sta su Vimeo (Vimeo.com Inc., Stati Uniti) e si carica solo se premi «Guarda il trailer». Da quel momento Vimeo riceve il tuo indirizzo IP e i dati del browser, secondo la ${out("https://vimeo.com/legal/privacy/policy", "sua informativa")}.`]],
+        ["Link ad altri siti", ["Instagram, LinkedIn, Swiss Films e gli altri siti collegati hanno le loro regole. Finché non apri un link, non ricevono nulla da qui."]],
+        ["I tuoi diritti", ["Puoi chiedermi quali dati ho su di te, farli correggere o cancellare, e opporti al loro uso. Valgono la legge svizzera sulla protezione dei dati (LPD) e, se ti trovi nell’Unione europea, il GDPR.", "Se qualcosa non ti convince puoi rivolgerti all’Incaricato federale della protezione dei dati e della trasparenza (IFPDT) o all’autorità del tuo Paese."]],
+      ],
+    },
+    {
+      id: "termini", label: "Termini e condizioni", lines: ["Termini", "e condizioni"], actor: "mago",
+      desc: "Le condizioni d’uso del sito di Martina Agueci.",
+      rows: [
+        ["Il sito", ["È il mio portfolio: si guarda liberamente e non vende nulla. Se lo usi, accetti queste condizioni."]],
+        ["Disegni e testi", [`I disegni, i testi e la grafica del sito sono miei, tutti i diritti riservati. Per usarli, anche solo in parte, chiedimi prima il permesso a ${mail}.`]],
+        ["Lavori", [`Film, loghi, foto e video fatti per o con altre persone, scuole, festival e aziende appartengono anche ai rispettivi titolari. Qui li mostro per raccontare il mio lavoro. Se qualcosa che ti riguarda non dovrebbe esserci, scrivimi e lo sistemo.`]],
+        ["Condividere", ["I link alle pagine si possono condividere quanto si vuole."]],
+        ["Altri siti", ["Alcuni link portano fuori da qui. Non controllo quei siti e non rispondo di quello che contengono."]],
+        ["Errori e interruzioni", ["Curo il sito, ma può contenere sbagli o non essere raggiungibile. Nei limiti della legge, non rispondo dei danni che derivano dal suo uso."]],
+        ["Font", [`Il carattere è ${out("https://github.com/Etcetera-Type-Co/Anybody", "Anybody")}, di Etcetera Type Company, con licenza SIL Open Font License.`]],
+        ["Legge applicabile", ["Vale il diritto svizzero. Il foro è in Canton Ticino, salvo quelli che la legge impone."]],
+      ],
+    },
+    {
+      id: "cookie", label: "Cookie", lines: ["Niente cookie"], actor: "goblin",
+      desc: "Il sito di Martina Agueci non usa cookie.",
+      rows: [
+        ["Questo sito", ["Non usa cookie, non salva nulla nel tuo browser e non ti segue in giro. Per questo non hai visto nessun banner."]],
+        ["Font e immagini", ["Sono tutti ospitati qui. Aprire una pagina non chiama Google né altri servizi esterni."]],
+        ["L’unica eccezione", [`Il trailer nella pagina di µtopia sta su Vimeo. Parte solo se lo premi, e a quel punto Vimeo può mettere cookie suoi, per esempio __cf_bm, che serve a distinguere le persone dai bot e dura mezz’ora. Ho chiesto al lettore di non tracciarti. Se non lo premi non succede niente. Qui c’è la ${out("https://vimeo.com/legal/privacy/cookies", "pagina di Vimeo sui cookie")}.`]],
+        ["Come cancellarli", ["Dalle impostazioni del tuo browser, alla voce privacy o dati dei siti."]],
+      ],
+    },
+  ],
+};

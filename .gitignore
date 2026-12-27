@@ -1,1 +1,25 @@
+# sistema
 .DS_Store
+Thumbs.db
+Desktop.ini
+
+# editor e strumenti
+.claude/
+.idea/
+.vscode/
+*.swp
+*~
+
+# lavorazione
+node_modules/
+*.log
+*.tmp
+.env
+.env.*
+
+# sorgenti pesanti (restano fuori dal sito)
+*.kra
+*.psd
+*.ai
+*.aep
+*.prproj
