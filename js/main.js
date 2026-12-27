@@ -1,767 +1,252 @@
 /* ==========================================================
-   MARTINA AGUECI — portfolio
-   Tutto in JS "vanilla", nessuna libreria.
+   MARTINA AGUECI
+   Passaggi fluidi fra le pagine, titoli elastici, gallerie.
+   Nessuna libreria. Senza JavaScript le pagine funzionano lo stesso.
    ========================================================== */
 (() => {
   "use strict";
-
-  const $ = (s, r = document) => r.querySelector(s);
-  const $$ = (s, r = document) => [...r.querySelectorAll(s)];
-  const root = document.documentElement;
-  const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const finePointer = matchMedia("(hover: hover) and (pointer: fine)").matches;
-  const isPhone = () => innerWidth <= 760;
+  const T = window.T, { clamp, lerp } = T;
+  const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
-  const rand = (a, b) => a + Math.random() * (b - a);
-  const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
-  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  history.scrollRestoration = "manual";
 
-  const SITE = window.SITE || {};
-  const WORKS = window.WORKS || [];
-  const fmt = (t) => t.replace(/µ/g, '<span class="mu">µ</span>');
-  const CAT_LABEL = { video: "Video", motion: "Motion", grafica: "Grafica", foto: "Foto" };
-
-  /* ---------- Lettere che tremano ---------- */
-  function split(el) {
-    const text = el.textContent.trim().replace(/\s+/g, " ");
-    if (!el.hasAttribute("aria-label") && !el.closest("[aria-label]")) el.setAttribute("aria-label", text);
-    el.textContent = "";
-    let i = 0;
-    text.split(" ").forEach((word, wi, arr) => {
-      const w = document.createElement("span");
-      w.className = "w";
-      w.setAttribute("aria-hidden", "true");
-      [...word].forEach((c) => {
-        const s = document.createElement("span");
-        s.className = "ch";
-        s.textContent = c;
-        s.style.setProperty("--i", i++);
-        w.appendChild(s);
+  /* ---------- titoli elastici ----------
+     Ogni riga riempie la larghezza: vicino al puntatore le lettere si allargano, le altre si stringono. */
+  const font = Promise.resolve(document.fonts?.load('800 100px "Anybody"', "Aµ")).catch(() => {}), fontReady = Promise.race([font, wait(2500)]);
+  class Stretch {
+    constructor(el, signal) {
+      this.el = el; this.open = T.calm ? 1 : 0; this.tick = this.tick.bind(this);
+      if (!el.hasAttribute("aria-label") && /^H\d$/.test(el.tagName)) el.setAttribute("aria-label", el.textContent.replace(/\s+/g, " ").trim());
+      this.lines = $$(".ln", el).map((ln) => {
+        const text = ln.textContent; ln.textContent = "";
+        return { ln, ch: [...text].map((c) => { const s = document.createElement("span"); s.textContent = c === " " ? "\u00a0" : c; s.setAttribute("aria-hidden", "true"); ln.appendChild(s); return { s, k: 0 }; }) };
       });
-      el.appendChild(w);
-      if (wi < arr.length - 1) { el.appendChild(document.createTextNode(" ")); i++; }
-    });
-  }
-  $$("[data-split]").forEach(split);
-
-  /* ---------- Tina, la marionetta ---------- */
-  const LIDS = `
-    <svg class="lids" viewBox="0 0 726 880" aria-hidden="true">
-      <ellipse cx="227" cy="300" rx="42" ry="40"/><ellipse cx="386" cy="301" rx="42" ry="40"/>
-      <path d="M190 296 Q227 326 264 296"/><path d="M349 297 Q386 327 423 297"/>
-      <path d="M205 318 l-6 12 M227 324 v13 M249 318 l6 12"/><path d="M364 319 l-6 12 M386 325 v13 M408 319 l6 12"/>
-    </svg>`;
-
-  class Puppet {
-    constructor(el) {
-      this.el = el;
-      el.innerHTML = `<div class="puppet__jump"><div class="puppet__body">
-        <div class="pl pl--back"></div><div class="pl pl--armL"></div><div class="pl pl--armR"></div><div class="pl pl--front"></div>${LIDS}
-      </div></div>`;
-      this.timer = null;
-      if (!calm) this.blinkLoop();
+      fontReady.then(() => {
+        if (signal.aborted) return;
+        this.measure(); this.fit();
+        const io = new IntersectionObserver(([e]) => { this.on = e.isIntersecting; if (this.on && !T.calm) T.run(this.tick); else T.stop(this.tick); if (T.calm) this.lay(0); });
+        io.observe(el);
+        const ro = new ResizeObserver(() => { this.fit(); this.lay(0); }); ro.observe(el);
+        signal.addEventListener("abort", () => { io.disconnect(); ro.disconnect(); T.stop(this.tick); });
+        el.classList.add("is-ready");
+        let late = true; font.then(() => (late = false)); // rete lenta: quando il font arriva si rimisura
+        Promise.resolve().then(() => late && font.then(() => { if (!signal.aborted) { this.measure(); this.fit(); this.lay(0); } }));
+      });
     }
-    set(aL = 0, aR = 0, wig = "") {
-      this.el.style.setProperty("--aL", aL + "deg");
-      this.el.style.setProperty("--aR", aR + "deg");
-      this.el.classList.toggle("wig-l", wig.includes("l"));
-      this.el.classList.toggle("wig-r", wig.includes("r"));
+    measure() { // larghezza di ogni lettera a 50, 100 e 150
+      this.el.style.fontSize = "100px";
+      for (const [i, w] of [50, 100, 150].entries()) {
+        this.lines.forEach((l) => l.ch.forEach((c) => (c.s.style.fontVariationSettings = `"wdth" ${w}`)));
+        this.lines.forEach((l) => l.ch.forEach((c) => ((c.w ||= [])[i] = c.s.getBoundingClientRect().width / 100)));
+      }
+      this.lines.forEach((l) => l.ch.forEach((c) => (c.v = null)));
     }
-    rest() { this.set(0, 0); }
-    hold(ms, then = () => this.rest()) { clearTimeout(this.timer); this.timer = setTimeout(then, ms); }
-    wave(ms = 2200) { this.set(-8, -152, "r"); this.hold(ms); }
-    cheer(ms = 2400) { this.set(138, -138, "lr"); this.hold(ms); }
-    pointLeft(ms = 0) { this.set(82, 6); if (ms) this.hold(ms); }
-    pointRight(ms = 0) { this.set(-6, -84); if (ms) this.hold(ms); }
-    pointDown(ms = 2000) { this.set(0, -38); this.hold(ms); }
-    shrug(ms = 1600) { this.set(48, -48); this.hold(ms); }
-    jump() { this.el.classList.remove("jump"); void this.el.offsetWidth; this.el.classList.add("jump"); }
-    tilt() { this.el.classList.remove("tilt"); void this.el.offsetWidth; this.el.classList.add("tilt"); }
-    blink() { this.el.classList.add("blink"); setTimeout(() => this.el.classList.remove("blink"), 130); }
-    blinkLoop() {
-      const next = () => {
-        setTimeout(() => {
-          this.blink();
-          if (Math.random() < 0.25) setTimeout(() => this.blink(), 260);
-          next();
-        }, rand(2200, 5200));
-      };
-      next();
+    adv(c, t) { return t < 0.5 ? lerp(c.w[0], c.w[1], t * 2) : lerp(c.w[1], c.w[2], t * 2 - 1); }
+    fit() {
+      const cs = getComputedStyle(this.el), W = (this.W = this.el.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight));
+      const cap = (innerHeight * (parseFloat(cs.getPropertyValue("--tall")) || 0.5)) / this.lines.length;
+      this.lines.forEach((l) => {
+        const mid = l.ch.reduce((a, c) => a + this.adv(c, 0.22), 0);
+        const max = l.ch.reduce((a, c) => a + c.w[2], 0);
+        l.S = Math.min(cap * 1.4, Math.max(Math.min(cap, W / mid), W / max)); l.ln.style.fontSize = l.S.toFixed(1) + "px";
+      });
     }
-  }
-  const puppets = {};
-  $$("[data-puppet]").forEach((el) => (puppets[el.dataset.puppet] = new Puppet(el)));
-
-  /* ---------- Fumetto della copertina ---------- */
-  const bubble = $("[data-bubble]");
-  const bubbleText = $("[data-bubble-text]");
-  let typing = 0;
-  async function say(text, speed = 34) {
-    const id = ++typing;
-    bubble.classList.remove("pop"); void bubble.offsetWidth; bubble.classList.add("pop");
-    bubbleText.textContent = "";
-    if (calm) { bubbleText.textContent = text; return; }
-    for (const c of text) {
-      if (id !== typing) return;
-      bubbleText.textContent += c;
-      await wait(c === " " ? speed * 0.5 : speed);
+    lay(dt) {
+      const e = 1 - Math.pow(1 - this.open, 4), near = T.fine && performance.now() - T.ptr.t < 4000;
+      this.lines.forEach((l) => {
+        const r = near ? l.ln.getBoundingClientRect() : null, W = this.W * lerp(0.5, 1, e);
+        const reach = r ? clamp(1 - Math.max(0, Math.abs(T.ptr.y - (r.top + r.height / 2)) - r.height * 0.5) / 160, 0, 1) : 0;
+        let x = 0;
+        l.ch.forEach((c) => {
+          const w = this.adv(c, c.t ?? 0.22) * l.S, d = r ? (T.ptr.x - r.left - x - w / 2) / (this.W * 0.13) : 9; x += w;
+          c.k = lerp(c.k, reach * Math.exp(-d * d) * 0.75, dt ? 1 - Math.pow(0.002, dt) : 1);
+        });
+        let a = -1, b = 1;
+        for (let i = 0; i < 14; i++) { const m = (a + b) / 2, s = l.ch.reduce((q, c) => q + this.adv(c, clamp(m + c.k, 0, 1)), 0) * l.S; if (s > W) b = m; else a = m; }
+        l.ch.forEach((c) => { c.t = clamp((a + b) / 2 + c.k, 0, 1); const v = (50 + c.t * 100).toFixed(1); if (v !== c.v) { c.v = v; c.s.style.fontVariationSettings = `"wdth" ${v}`; } });
+      });
     }
-  }
-  const SCRIPT = [
-    ["ciao!", (p) => p.wave(2400)],
-    ["sono Martina :)", null],
-    ["…ma qui sono Tina, la versione disegnata", (p) => p.tilt()],
-    ["monto video", (p) => p.pointLeft(1800)],
-    ["animo cose", (p) => p.jump()],
-    ["e disegno maghi ✦", (p) => p.shrug(1500)],
-    ["cliccami, se vuoi", (p) => p.pointDown(1800)],
-    ["i lavori sono qui sotto ↓", (p) => p.pointDown(2000)],
-  ];
-  const POKES = ["ehi!", "solletico!", "sono di carta, piano!", "hihi", "ancora?", "ok ok, ciao!", "*salta*", "…"];
-  let scriptI = 0, scriptTimer = null, heroVisible = true;
-  function runScript() {
-    clearTimeout(scriptTimer);
-    if (!heroVisible) return;
-    const [line, act] = SCRIPT[scriptI % SCRIPT.length];
-    scriptI++;
-    say(line);
-    if (act && puppets.hero) act(puppets.hero);
-    scriptTimer = setTimeout(runScript, 2600 + line.length * 40);
-  }
-  if (puppets.hero) {
-    const el = puppets.hero.el;
-    el.dataset.cursor = "Cliccami";
-    el.addEventListener("click", () => {
-      const p = puppets.hero;
-      p.jump();
-      pick([() => p.wave(1400), () => p.cheer(1400), () => p.shrug(1200), () => p.pointRight(1200)])();
-      say(pick(POKES), 26);
-      clearTimeout(scriptTimer);
-      scriptTimer = setTimeout(runScript, 2600);
-    });
+    tick(dt) { this.open = Math.min(1, this.open + dt / 0.9); this.lay(dt); }
   }
 
-  /* ---------- Timecode che scorre (25 fps) ---------- */
-  const tc = $("[data-timecode]");
-  const t0 = performance.now();
-  const pad = (n) => String(n).padStart(2, "0");
-  let tcTimer = null;
-  function tick() {
-    const f = Math.floor(((performance.now() - t0) / 1000) * 25);
-    tc.textContent = `${pad(Math.floor(f / 90000))}:${pad(Math.floor(f / 1500) % 60)}:${pad(Math.floor(f / 25) % 60)}:${pad(f % 25)}`;
+  /* ---------- video: partono quando si vedono, una pausa manuale resta tale ---------- */
+  const VIMEO = "https://player.vimeo.com", byScroll = new WeakSet();
+  const say = (f, method, value) => f.contentWindow?.postMessage({ method, value }, VIMEO);
+  function trailer(f, on) {
+    f.toggleAttribute("data-visible", on);
+    if (on && !f.hasAttribute("src")) f.src = f.dataset.vimeo;
+    else if (!f.inert && !f.hasAttribute("data-paused")) say(f, on ? "play" : "pause");
   }
-  const startTC = () => { if (!tcTimer && tc) tcTimer = setInterval(tick, 40); };
-  const stopTC = () => { clearInterval(tcTimer); tcTimer = null; };
-
-  /* ---------- Occhio che sbatte ---------- */
-  const eye = $(".hero__eye");
-  if (eye && !calm) (function loop() { setTimeout(() => { eye.classList.add("blink"); setTimeout(() => eye.classList.remove("blink"), 110); loop(); }, rand(1800, 4800)); })();
-
-  /* ---------- La rana che salta ---------- */
-  function hop(el) { el.classList.remove("hop"); void el.offsetWidth; el.classList.add("hop"); }
-  $$("[data-hop]").forEach((el) => {
-    el.addEventListener("click", () => hop(el));
-    if (!calm) setInterval(() => { if (Math.random() < 0.5) hop(el); }, 4200);
+  addEventListener("message", (e) => { // finché il lettore non risponde resta la copertina con il link
+    if (e.origin !== VIMEO) return;
+    const f = $("iframe[data-vimeo]"); if (!f || e.source !== f.contentWindow) return;
+    let m = e.data; if (typeof m === "string") { try { m = JSON.parse(m); } catch { return; } }
+    const on = f.hasAttribute("data-visible");
+    if (m?.event === "ready") { f.inert = false; for (const n of ["play", "pause", "ended"]) say(f, "addEventListener", n); if (!on) say(f, "pause"); }
+    else if (m?.event === "play") { f.removeAttribute("data-paused"); if (!on) say(f, "pause"); }
+    else if (m?.event === "ended" || (m?.event === "pause" && on)) f.setAttribute("data-paused", "");
   });
+  const halt = (v) => { if (v.matches("iframe")) return trailer(v, false); if (!v.paused) { byScroll.add(v); v.pause(); } };
+  const watch = new IntersectionObserver((es) => es.forEach(({ target: v, intersectionRatio: q }) => {
+    if (q < 0.1) return halt(v);
+    if (v.matches("iframe")) return trailer(v, true);
+    if (T.calm || !v.paused || v.ended || (v.played.length && !byScroll.has(v))) return;
+    byScroll.delete(v); v.play().catch(() => {});
+  }), { threshold: 0.1 });
+  let media = [];
+  function videos(on) { watch.disconnect(); watch.takeRecords(); media.forEach(halt); media = on ? $$(".g video, .g iframe[data-vimeo]") : []; media.forEach((v) => watch.observe(v)); }
 
-  /* ---------- Gatto che ti guarda ---------- */
-  const cat = $(".cat-peek");
-  if (cat && finePointer && !calm) {
-    const pupils = $$(".pupil", cat);
-    let mx = innerWidth / 2, my = innerHeight / 2, raf = 0;
-    addEventListener("pointermove", (e) => { mx = e.clientX; my = e.clientY; if (!raf) raf = requestAnimationFrame(look); }, { passive: true });
-    function look() {
-      raf = 0;
-      const r = cat.getBoundingClientRect();
-      if (r.bottom < 0 || r.top > innerHeight) return;
-      const s = r.width / 421;
-      pupils.forEach((p) => {
-        const pr = p.getBoundingClientRect();
-        const cx = pr.left + pr.width / 2, cy = pr.top + pr.height / 2;
-        const a = Math.atan2(my - cy, mx - cx);
-        const d = clamp(Math.hypot(mx - cx, my - cy) / 260, 0, 1);
-        p.style.transform = `translate(${Math.cos(a) * 17 * s * d}px, ${Math.sin(a) * 40 * s * d}px)`;
-      });
-    }
+  /* ---------- immagini a tutto schermo ---------- */
+  const box = document.createElement("dialog"); box.className = "box"; box.setAttribute("aria-label", "Immagini del lavoro");
+  box.innerHTML = `<div class="box__bar"><button type="button" data-x autofocus>Chiudi</button><span data-t aria-live="polite"></span><button type="button" data-z aria-pressed="false">Zoom</button><span data-n><button type="button" data-p aria-label="Immagine precedente">←</button><button type="button" data-s aria-label="Immagine successiva">→</button></span></div><div class="box__stage"><img alt="" /></div>`;
+  document.body.appendChild(box);
+  const im = $("img", box), stage = $(".box__stage", box), zb = $("[data-z]", box); let set = [], at = 0;
+  const zoom = (on) => { stage.classList.toggle("is-zoomed", on); zb.setAttribute("aria-pressed", String(on)); zb.textContent = on ? "Riduci" : "Zoom"; stage.scrollTo(0, 0); };
+  function step(d) {
+    at = (at + d + set.length) % set.length; const f = set[at]; zoom(false);
+    im.classList.toggle("is-page", !!f.dataset.series); im.src = f.dataset.full; im.alt = $("img", f).alt;
+    if (!T.calm && d) im.animate([{ transform: `translateX(${d * 40}px)`, opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 320, easing: "cubic-bezier(.2,.9,.2,1)" });
+    $("[data-t]", box).textContent = $("figcaption", f)?.textContent || im.alt;
+  }
+  function show(f) { set = $$(".m--img").filter((x) => x.dataset.series === f.dataset.series); at = set.indexOf(f); $("[data-n]", box).hidden = set.length < 2; step(0); box.showModal(); videos(false); }
+  const toggle = (e) => {
+    if (zb.hidden) return;
+    const r = im.getBoundingClientRect(), on = !stage.classList.contains("is-zoomed"); zoom(on);
+    if (on && e.target === im) stage.scrollTo(((e.clientX - r.left) / r.width) * im.width - stage.clientWidth / 2, ((e.clientY - r.top) / r.height) * im.height - stage.clientHeight / 2);
+  };
+  const fits = () => { if (!box.open || stage.classList.contains("is-zoomed")) return; const f = im.width >= im.naturalWidth; zb.hidden = f; im.classList.toggle("fits", f); };
+  im.addEventListener("load", fits); new ResizeObserver(fits).observe(im); im.addEventListener("click", toggle); zb.addEventListener("click", toggle);
+  $("[data-p]", box).addEventListener("click", () => step(-1)); $("[data-s]", box).addEventListener("click", () => step(1)); $("[data-x]", box).addEventListener("click", () => box.close());
+  stage.addEventListener("click", (e) => { if (e.target === stage) box.close(); });
+  box.addEventListener("close", () => { im.removeAttribute("src"); set = []; videos(true); });
+  box.addEventListener("keydown", (e) => { if (e.key === "ArrowRight") step(1); if (e.key === "ArrowLeft") step(-1); });
+  document.addEventListener("visibilitychange", () => videos(!document.hidden && !box.open));
+
+  /* ---------- quello che succede in ogni pagina ---------- */
+  let page = null;
+  function start() {
+    page?.abort(); page = new AbortController();
+    const signal = page.signal, main = $("#main");
+    const stages = $$(".stage").map((el) => new T.Stage(el, signal));
+    $$("[data-hero]", main).forEach((el) => new T.Hero(el, signal));
+    $$("[data-bars]", main).forEach((el) => new T.Bars(el, signal, stages));
+    $$("[data-stretch]", main).forEach((el) => new Stretch(el, signal));
+    const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add("in"); io.unobserve(e.target); } }), { rootMargin: "0px 0px -6% 0px" });
+    $$("[data-in]", main).forEach((el) => io.observe(el)); signal.addEventListener("abort", () => io.disconnect());
+    videos(true);
+
+    const of = (sel) => stages.find((s) => s.el.matches(sel));
+    const tina = of("[data-tina]");
+    if (tina) { tina.el.addEventListener("actor:in", () => setTimeout(() => tina.actor.wave(2.2), 650), { signal }); tina.el.addEventListener("actor:tap", () => tina.actor.cheer(1.6), { signal }); }
+    $$("[data-copy]", main).forEach((b) => b.addEventListener("click", async () => {
+      try { await navigator.clipboard.writeText(b.dataset.copy); b.textContent = "Copiata!"; const g = of("[data-greeter]"); if (g) g.actor.hop(3); setTimeout(() => (b.textContent = "Copia"), 1800); }
+      catch { location.href = "mailto:" + b.dataset.copy; }
+    }, { signal }));
+    main.addEventListener("click", (e) => {
+      const read = e.target.closest("[data-read]"), f = read ? $(".m--img", read.parentNode.nextElementSibling) : e.target.closest(".m--img button")?.parentNode;
+      if (f) show(f);
+    }, { signal });
+    $$("[data-drag]", main).forEach((el) => drag(el, signal));
+  }
+  // fila di foto: si trascina col mouse e continua per inerzia (col dito scorre da sola)
+  function drag(el, signal) {
+    let x = 0, v = 0, down = false;
+    const glide = (dt) => { if (down) return; el.scrollLeft -= v * dt; v *= Math.pow(0.04, dt); if (Math.abs(v) < 8) T.stop(glide); };
+    el.addEventListener("pointerdown", (e) => { if (e.pointerType !== "mouse") return; down = true; x = e.clientX; v = 0; el.setPointerCapture(e.pointerId); el.classList.add("is-held"); }, { signal });
+    el.addEventListener("pointermove", (e) => { if (!down) return; el.scrollLeft -= e.clientX - x; x = e.clientX; v = T.ptr.vx; }, { signal });
+    const up = () => { if (!down) return; down = false; el.classList.remove("is-held"); if (!T.calm && performance.now() - T.ptr.t < 60) T.run(glide); };
+    el.addEventListener("pointerup", up, { signal }); el.addEventListener("pointercancel", up, { signal }); signal.addEventListener("abort", () => T.stop(glide));
   }
 
-  /* ---------- Navigazione ---------- */
-  const nav = $("[data-nav]");
-  const burger = $("[data-burger]");
-  const menu = $("[data-menu]");
-  let lastY = scrollY;
-  function onScrollNav() {
-    const y = scrollY;
-    nav.classList.toggle("is-solid", y > 40);
-    if (!menu.hidden) return;
-    if (y > 400 && y > lastY + 8) nav.classList.add("is-hidden");
-    else if (y < lastY - 8 || y < 400) nav.classList.remove("is-hidden");
+  /* ---------- navigazione in alto ---------- */
+  const nav = $("[data-nav]"); let lastY = scrollY;
+  function onScroll() {
+    const y = scrollY, p = document.body.dataset.page, line = p === "home" ? innerHeight * 0.7 : 40;
+    nav.classList.toggle("is-past", y > line);
+    if (y > 160 && y > lastY + 4) nav.classList.add("is-away"); else if (y < lastY - 4 || y <= 160) nav.classList.remove("is-away");
     lastY = y;
   }
-  function toggleMenu(open) {
-    menu.hidden = !open;
-    burger.setAttribute("aria-expanded", String(open));
-    burger.setAttribute("aria-label", open ? "Chiudi il menu" : "Apri il menu");
-    root.style.overflow = open ? "hidden" : "";
-  }
-  burger.addEventListener("click", () => toggleMenu(menu.hidden));
-  $$("a", menu).forEach((a) => a.addEventListener("click", () => toggleMenu(false)));
-  const navLinks = $$(".nav__links a");
-  const spy = new IntersectionObserver((entries) => {
-    entries.forEach((e) => {
-      if (!e.isIntersecting) return;
-      navLinks.forEach((a) => a.classList.toggle("is-here", a.getAttribute("href") === "#" + e.target.id));
-    });
-  }, { rootMargin: "-45% 0px -50% 0px" });
-  $$("main > section[id]").forEach((s) => spy.observe(s));
+  addEventListener("scroll", onScroll, { passive: true });
+  nav.addEventListener("focusin", () => nav.classList.remove("is-away"));
 
-  /* ---------- Cursore ---------- */
-  const cursor = $(".cursor");
-  if (finePointer && cursor) {
-    const label = $(".cursor__label", cursor);
-    let x = -100, y = -100, cx = -100, cy = -100;
-    addEventListener("pointermove", (e) => { x = e.clientX; y = e.clientY; }, { passive: true });
-    (function loop() {
-      cx += (x - cx) * 0.28; cy += (y - cy) * 0.28;
-      cursor.style.transform = `translate(${cx}px, ${cy}px)`;
-      requestAnimationFrame(loop);
-    })();
-    document.addEventListener("pointerover", (e) => {
-      const t = e.target.closest("[data-cursor], .card, .sp__img, .tickers__frog, .footer__top");
-      if (t) {
-        cursor.classList.add("is-big");
-        label.textContent = t.dataset.cursor || (t.classList.contains("card") ? "Apri" : t.classList.contains("sp__img") ? "Zoom" : "Hop!");
-      } else if (e.target.closest("a, button")) {
-        cursor.classList.add("is-big"); label.textContent = "";
-      } else cursor.classList.remove("is-big");
-    });
-    document.addEventListener("pointerleave", () => cursor.classList.remove("is-big"));
-  }
-
-  /* ---------- Comparse allo scroll ---------- */
-  const reveal = new IntersectionObserver((entries) => {
-    entries.forEach((e) => {
-      if (!e.isIntersecting) return;
-      e.target.classList.add("in");
-      reveal.unobserve(e.target);
-      const p = e.target.querySelector("[data-puppet]") || (e.target.matches("[data-puppet]") ? e.target : null);
-      if (p) onPuppetSeen(p.dataset.puppet);
-    });
-  }, { threshold: 0.18 });
-  $$(".reveal, main [data-split]:not(.hero__line), .footer [data-split]").forEach((el) => reveal.observe(el));
-
-  function onPuppetSeen(name) {
-    const p = puppets[name];
-    if (!p) return;
-    if (name === "about") { p.pointLeft(); }
-    if (name === "contact") { p.cheer(3000); }
-  }
-  if (puppets.about) {
-    const el = puppets.about.el;
-    el.dataset.cursor = "Ciao!";
-    el.addEventListener("pointerenter", () => puppets.about.wave(1600));
-    el.addEventListener("click", () => { puppets.about.jump(); puppets.about.wave(1600); });
-    puppets.about.hold = function (ms) { clearTimeout(this.timer); this.timer = setTimeout(() => this.pointLeft(), ms); };
-  }
-  if (puppets.contact) {
-    const el = puppets.contact.el;
-    el.dataset.cursor = "Yay!";
-    el.addEventListener("click", () => { puppets.contact.jump(); puppets.contact.cheer(2000); });
-    new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) puppets.contact.cheer(3200); }), { threshold: 0.5 }).observe(el);
-  }
-
-  /* ---------- Parallasse leggera ---------- */
-  const floaters = $$("[data-speed]");
-  function parallax() {
-    const vh = innerHeight;
-    floaters.forEach((el) => {
-      const r = el.parentElement.getBoundingClientRect();
-      if (r.bottom < -200 || r.top > vh + 200) return;
-      const c = r.top + r.height / 2 - vh / 2;
-      el.style.translate = `0 ${c * parseFloat(el.dataset.speed)}px`;
+  /* ---------- passaggi fra le pagine ----------
+     Il colore della pagina nuova sale come un'onda; dalle barre, è la barra stessa che si apre. */
+  const veil = document.createElement("div"); veil.className = "veil"; veil.hidden = true; veil.setAttribute("aria-hidden", "true");
+  veil.innerHTML = `<svg viewBox="0 0 100 100" preserveAspectRatio="none"><path /></svg><i></i>`; document.body.appendChild(veil);
+  const wavePath = $("path", veil), pane = $("i", veil);
+  function rise(color) {
+    veil.hidden = false; pane.style.display = "none"; wavePath.setAttribute("fill", color); wavePath.setAttribute("d", "");
+    if (T.calm) { wavePath.setAttribute("d", "M0 0H100V100H0Z"); return Promise.resolve(); }
+    return new Promise((ok) => {
+      let p = 0; const safety = setTimeout(() => { p = 1; T.stop(f); ok(); }, 1100);
+      const f = (dt) => {
+        p = Math.min(1, p + dt / 0.62); const e = p < 0.5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2, A = Math.sin(p * Math.PI) * 13;
+        let d = "M0 100"; for (let i = 0; i <= 28; i++) { const x = i / 28; d += `L${(x * 100).toFixed(2)} ${(100 - e * 108 + 4 * (1 - e) + Math.sin(x * 6.3 * (innerWidth > 760 ? 1.1 : 0.7) + p * 6) * A).toFixed(2)}`; }
+        wavePath.setAttribute("d", d + "L100 100Z");
+        if (p >= 1) { clearTimeout(safety); T.stop(f); ok(); }
+      };
+      T.run(f);
     });
   }
-
-  /* ---------- LAVORI ---------- */
-  const grid = $("[data-grid]");
-  const TILTS = [-1.1, 0.7, -0.5, 1, -0.8, 0.4, 1.2, -1.3, 0.2];
-  function cardHTML(w, i) {
-    const cats = w.cats.map((c) => `<span>${CAT_LABEL[c]}</span>`).join("");
-    const vid = w.preview ? `<video muted loop playsinline preload="none" data-src="${w.preview}" aria-hidden="true"></video>` : "";
-    return `
-      <a class="card card--${w.size || "s"}" href="#/lavori/${w.id}" data-cats="${w.cats.join(" ")}" style="--tilt:${TILTS[i % TILTS.length]}deg" aria-label="${w.title} — ${w.summary}">
-        <div class="card__media"><img src="${w.cover}" alt="" loading="${i < 3 ? "eager" : "lazy"}" decoding="async" />${vid}</div>
-        <div class="card__cats" aria-hidden="true">${cats}</div>
-        <span class="card__num" aria-hidden="true">#${String(i + 1).padStart(2, "0")}</span>
-        <div class="card__cap">
-          <h3>${fmt(w.title)}</h3>
-          <p>${w.year !== "—" ? w.year + " · " : ""}${w.cats.map((c) => CAT_LABEL[c]).join(" · ")}</p>
-          <div class="card__sum"><span>${w.summary}</span></div>
-        </div>
-        ${w.badge ? `<span class="card__badge" aria-hidden="true">${w.badge}</span>` : ""}
-      </a>`;
+  async function unfold(color, r) {
+    veil.hidden = false; wavePath.setAttribute("d", ""); pane.style.display = "block"; pane.style.background = color;
+    if (T.calm) { pane.style.inset = "0"; return; }
+    const from = `inset(${r.top}px ${innerWidth - r.right}px ${innerHeight - r.bottom}px ${r.left}px)`;
+    const a = pane.animate([{ clipPath: from, opacity: 0 }, { clipPath: from, opacity: 1, offset: 0.22 }, { clipPath: "inset(0px 0px 0px 0px)", opacity: 1 }], { duration: 620, easing: "cubic-bezier(.7,0,.15,1)", fill: "both" });
+    await Promise.race([a.finished, wait(900)]);
   }
-  grid.innerHTML = WORKS.map(cardHTML).join("");
-  const cards = $$(".card", grid);
-
-  // conteggi nei filtri
-  $$("[data-filter]").forEach((b) => {
-    const f = b.dataset.filter;
-    const n = f === "all" ? WORKS.length : WORKS.filter((w) => w.cats.includes(f)).length;
-    $("sup", b).textContent = n;
-    if (!n) b.hidden = true;
-  });
-
-  // Si osservano solo i video della vista attiva. Una pausa manuale resta tale.
-  const pausedByScroll = new WeakSet();
-  const vimeoOrigin = "https://player.vimeo.com";
-  function vimeoCommand(frame, method, value) {
-    frame.contentWindow?.postMessage({ method, value }, vimeoOrigin);
+  const cache = new Map();
+  const pull = (url) => { const u = url.split("#")[0]; if (!cache.has(u)) cache.set(u, fetch(u).then((r) => { if (!r.ok) throw r.status; return r.text(); }).catch((e) => { cache.delete(u); throw e; })); return cache.get(u); };
+  let busy = false;
+  async function go(url, { push = true, from = null, y = 0 } = {}) {
+    if (busy) return; busy = true;
+    const guess = from?.color;
+    try {
+      const got = pull(url).then((h) => new DOMParser().parseFromString(h, "text/html"));
+      let doc; const run = from ? unfold(guess, from.rect) : got.then((d) => rise(d.body.dataset.color));
+      [doc] = await Promise.all([got, run]);
+      if (!$("#main", doc)) throw 0;
+      if (push) { history.replaceState({ ...(history.state || {}), y: scrollY }, ""); history.pushState({}, "", url); }
+      // gli indirizzi relativi della pagina nuova valgono rispetto al suo percorso
+      for (const a of ["href", "src", "poster", "data-src", "data-full"]) $$(`[${a}]`, doc.body).forEach((n) => { const v = n.getAttribute(a); if (v && !/^(#|mailto:|tel:|data:)/.test(v)) n.setAttribute(a, new URL(v, url.split("#")[0]).href); });
+      page?.abort(); videos(false); if (box.open) box.close();
+      $("#main").replaceWith(document.adoptNode($("#main", doc)));
+      $("[data-foot]").replaceWith(document.adoptNode($("[data-foot]", doc)));
+      $("nav", nav).replaceWith(document.adoptNode($("[data-nav] nav", doc)));
+      $(".nav__brand", nav).href = $(".nav__brand", doc).href;
+      Object.assign(document.body.dataset, { page: doc.body.dataset.page, color: doc.body.dataset.color }); document.body.setAttribute("style", doc.body.getAttribute("style"));
+      document.title = doc.title;
+      for (const s of ['meta[name="theme-color"]', 'meta[name="description"]']) $(s)?.setAttribute("content", $(s, doc)?.getAttribute("content") || "");
+      $('link[rel="canonical"]').href = $('link[rel="canonical"]', doc).href;
+      const target = location.hash && document.getElementById(decodeURIComponent(location.hash.slice(1)));
+      scrollTo({ top: target && !y ? target.getBoundingClientRect().top + scrollY : y, behavior: "instant" });
+      start(); lastY = scrollY; onScroll(); $("#main").focus({ preventScroll: true });
+      if (!T.calm) await veil.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 260, easing: "ease-out" }).finished;
+      veil.hidden = true; pane.getAnimations().forEach((a) => a.cancel());
+    } catch (e) { location.href = url; }
+    busy = false;
   }
-  function toggleTrailer(frame, visible) {
-    frame.toggleAttribute("data-visible", visible);
-    if (visible && !frame.hasAttribute("src")) {
-      frame.src = frame.dataset.vimeo;
-    } else if (!frame.inert && !frame.hasAttribute("data-paused")) {
-      vimeoCommand(frame, visible ? "play" : "pause");
-    }
-  }
-  // Fino alla conferma del lettore rimane disponibile il link a Swiss Films.
-  addEventListener("message", (e) => {
-    if (e.origin !== vimeoOrigin) return;
-    const frame = $("iframe[data-vimeo]", page);
-    if (!frame || e.source !== frame.contentWindow) return;
-    let message = e.data;
-    if (typeof message === "string") {
-      try { message = JSON.parse(message); } catch { return; }
-    }
-    const visible = frame.hasAttribute("data-visible");
-    if (message?.event === "ready") {
-      frame.inert = false;
-      for (const event of ["play", "pause", "ended"]) vimeoCommand(frame, "addEventListener", event);
-      if (!visible) vimeoCommand(frame, "pause");
-    } else if (message?.event === "play") {
-      frame.removeAttribute("data-paused");
-      if (!visible) vimeoCommand(frame, "pause");
-    } else if (message?.event === "ended" || (message?.event === "pause" && visible)) {
-      frame.setAttribute("data-paused", "");
-    }
-  });
-  function pauseVideo(v) {
-    if (v.matches("iframe")) return toggleTrailer(v, false);
-    if (v.paused) return;
-    pausedByScroll.add(v);
-    v.pause();
-  }
-  const videoObserver = new IntersectionObserver((entries) => {
-    for (const { target: v, intersectionRatio } of entries) {
-      if (intersectionRatio < 0.1) {
-        pauseVideo(v);
-        continue;
-      }
-      if (v.matches("iframe")) {
-        toggleTrailer(v, true);
-        continue;
-      }
-      if (!v.paused || v.ended || (v.played.length && !pausedByScroll.has(v))) continue;
-      pausedByScroll.delete(v);
-      if (!v.src) v.src = v.dataset.src;
-      v.play().then(() => v.closest(".card")?.classList.add("is-playing"))
-        .catch(() => {}); // Se il browser blocca l'avvio restano copertina e comandi.
-    }
-  }, { threshold: 0.1 });
-  let observedVideos = [];
-  function watchVideos(container) {
-    videoObserver.disconnect();
-    videoObserver.takeRecords();
-    observedVideos.forEach(pauseVideo);
-    observedVideos = container ? $$("video, iframe[data-vimeo]", container) : [];
-    observedVideos.forEach((v) => videoObserver.observe(v));
-  }
-
-  // tilt 3D leggero
-  if (finePointer && !calm) {
-    cards.forEach((c) => {
-      c.addEventListener("pointermove", (e) => {
-        const r = c.getBoundingClientRect();
-        const px = (e.clientX - r.left) / r.width - 0.5, py = (e.clientY - r.top) / r.height - 0.5;
-        c.style.transform = `translate(-3px,-3px) perspective(900px) rotateX(${-py * 4}deg) rotateY(${px * 5}deg)`;
-      });
-      c.addEventListener("pointerleave", () => (c.style.transform = ""));
-    });
-  }
-
-  // filtri con animazione FLIP
-  $("[data-filters]").addEventListener("click", (e) => {
-    const b = e.target.closest("[data-filter]");
-    if (!b) return;
-    $$("[data-filter]").forEach((x) => { x.classList.toggle("is-on", x === b); x.setAttribute("aria-pressed", String(x === b)); });
-    const f = b.dataset.filter;
-    const first = new Map(cards.map((c) => [c, c.getBoundingClientRect()]));
-    cards.forEach((c) => (c.hidden = !(f === "all" || c.dataset.cats.split(" ").includes(f))));
-    cards.forEach((c) => {
-      if (c.hidden) return;
-      const a = first.get(c);
-      if (!a.width) { c.classList.remove("enter"); void c.offsetWidth; c.classList.add("enter"); return; }
-      const z = c.getBoundingClientRect();
-      if (calm) return;
-      c.animate(
-        [{ transformOrigin: "0 0", transform: `translate(${a.left - z.left}px, ${a.top - z.top}px) scale(${a.width / z.width}, ${a.height / z.height})` },
-         { transformOrigin: "0 0", transform: "none" }],
-        { duration: 560, easing: "cubic-bezier(.2,.8,.2,1)" }
-      );
-    });
-    // il gatto approva
-    const cat = $(".cat-peek");
-    if (cat && !calm) cat.animate([{ transform: "translateY(0)" }, { transform: "translateY(-14px) rotate(-4deg)" }, { transform: "none" }], { duration: 420, easing: "ease-out" });
-  });
-
-  /* ---------- SCHEDA PROGETTO ---------- */
-  const sheet = $("[data-sheet]");
-  const page = $("[data-sheet-page]");
-  const sheetScroll = $("[data-sheet-scroll]");
-  const lightbox = $("[data-lightbox]");
-  let current = -1, openedInside = false, lastFocus = null, closeTimer;
-
-  function syncVideos() {
-    const obscured = document.hidden || lightbox.open || sheet.classList.contains("closing");
-    const activeView = sheet.hidden ? grid : page;
-    watchVideos(obscured ? null : activeView);
-  }
-  document.addEventListener("visibilitychange", syncVideos);
-
-  function figureHTML(m, title) {
-    const ratio = m.ratio || (m.vertical ? 9/16 : m.tall ? 1/Math.SQRT2 : 16/9);
-    const label = m.alt || (m.caption ? `${m.caption} — ${title}` : title);
-    const caption = m.caption ? `<figcaption>${m.caption}</figcaption>` : "";
-    if (m.type === "vimeo") return `
-      <figure class="sp__video" style="--ratio:${ratio}">
-        <div class="sp__trailer">
-          <iframe inert title="${label}" data-vimeo="${m.src}&amp;autoplay=1&amp;muted=1&amp;playsinline=1&amp;dnt=1"
-            allow="autoplay; fullscreen; picture-in-picture" allowfullscreen></iframe>
-          <a href="${m.link}" target="_blank" rel="noopener" data-cursor="Apri">
-            <img src="${m.poster}" alt="" />
-            <span class="btn btn--red">Guarda il trailer ↗</span>
-          </a>
-        </div>
-        <figcaption>${m.caption} · <a href="${m.link}" target="_blank" rel="noopener" data-cursor="Apri">Swiss Films ↗</a></figcaption>
-      </figure>`;
-    if (m.type === "video") return `
-      <figure class="sp__video" style="--ratio:${ratio}">
-        <video muted playsinline controls preload="metadata" aria-label="${label}"
-          ${m.loop ? "loop" : ""} ${m.poster ? `poster="${m.poster}"` : ""} src="${m.src}"></video>
-        ${caption}
-      </figure>`;
-    return `
-      <figure class="sp__img" style="--ratio:${ratio}" data-full="${m.full || m.src}" data-series="${m.series || ""}">
-        <button type="button" aria-label="Ingrandisci ${label}" aria-haspopup="dialog">
-          <img src="${m.src}" alt="${label}" loading="lazy" decoding="async" />
-        </button>
-        ${caption}
-      </figure>`;
-  }
-
-  function mediaHTML(w) {
-    let html = "";
-    let start = 0;
-    for (let row = 0; start < w.media.length; row++) {
-      const layout = w.mosaic?.[row] || 2;
-      const feature = layout === "feature" && w.media.length - start >= 4;
-      const count = feature ? 4 : (layout > 0 ? layout : 2);
-      const items = w.media.slice(start, start + count);
-      const series = items[0].series;
-      if (series && series !== w.media[start - 1]?.series) {
-        html += `<div class="sp__series"><h3>${series}</h3>
-          <button class="btn btn--small" data-read data-cursor="Leggi" aria-haspopup="dialog">Sfoglia ↗</button></div>`;
-      }
-      const variant = feature ? "feature" : items.length;
-      const reel = feature && items[1].vertical ? " sp__row--reel" : "";
-      const figures = items.map((m) => figureHTML(m, w.title));
-      // Su telefono le righe da quattro si dividono in due coppie proporzionate.
-      const content = variant === 4
-        ? `<div class="sp__pair">${figures.slice(0, 2).join("")}</div><div class="sp__pair">${figures.slice(2).join("")}</div>`
-        : figures.join("");
-      html += `<div class="sp__row sp__row--${variant}${reel}">${content}</div>`;
-      start += items.length;
-    }
-    return `<div class="sp__gallery">${html}</div>`;
-  }
-
-  function render(i) {
-    const w = WORKS[i];
-    const next = WORKS[(i + 1) % WORKS.length];
-    const meta = [["Anno", w.year], ["Cliente", w.client], ["Ruolo", w.role], ["Strumenti", w.tools]].filter(([, v]) => v && v !== "—");
-    if (w.link) meta.push(["Sito", `<a href="${w.link.url}" target="_blank" rel="noopener">${w.link.label}</a>`]);
-    const fest = w.festivals
-      ? `<section class="sp__fest"><h3>Selezioni ufficiali</h3><ul>${w.festivals
-          .map(([n, d]) => `<li><span class="laurel" aria-hidden="true">❦</span><b>${n}</b><small>${d}</small><span class="laurel laurel--r" aria-hidden="true">❦</span></li>`)
-          .join("")}</ul></section>`
-      : "";
-    page.innerHTML = `
-      <header class="sp__head">
-        <h2 class="sp__title" id="sheet-title">${fmt(w.title)}</h2>
-        <div class="sp__cats">${w.cats.map((c) => `<span class="tag">${CAT_LABEL[c]}</span>`).join("")}</div>
-      </header>
-      <div class="sp__info">
-        <div class="sp__body">${w.body.map((p) => `<p>${p}</p>`).join("")}</div>
-        <dl class="sp__meta">${meta.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join("")}</dl>
-      </div>
-      ${fest}
-      ${mediaHTML(w)}
-      ${w.credits ? `<section class="sp__credits"><h3>Crediti</h3><dl>${w.credits.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join("")}</dl></section>` : ""}
-      <a class="sp__next" href="#/lavori/${next.id}" data-cursor="Avanti"><small>Prossimo lavoro →</small><strong>${fmt(next.title)}</strong></a>`;
-    $("[data-count]").textContent = `${String(i + 1).padStart(2, "0")} / ${String(WORKS.length).padStart(2, "0")}`;
-    document.title = `${w.title} — Martina Agueci`;
-    sheetScroll.scrollTop = 0;
-  }
-
-  function openSheet(id) {
-    const i = WORKS.findIndex((w) => w.id === id);
-    if (i < 0) return closeSheet();
-    const wasOpen = !sheet.hidden;
-    clearTimeout(closeTimer);
-    sheet.classList.remove("closing");
-    if (lightbox.open) lightbox.close();
-    current = i;
-    render(i);
-    if (!wasOpen) {
-      lastFocus = document.activeElement;
-      sheet.hidden = false;
-      sheet.classList.add("opening");
-      root.style.overflow = "hidden";
-      clearTimeout(scriptTimer);
-      $("[data-close]").focus({ preventScroll: true });
-    } else {
-      page.animate([{ opacity: 0, transform: "translateX(30px)" }, { opacity: 1, transform: "none" }], { duration: 350, easing: "ease-out" });
-    }
-    syncVideos();
-  }
-  function closeSheet() {
-    if (sheet.hidden || sheet.classList.contains("closing")) return;
-    if (lightbox.open) lightbox.close();
-    watchVideos(null);
-    sheet.classList.remove("opening");
-    sheet.classList.add("closing");
-    closeTimer = setTimeout(() => {
-      sheet.hidden = true;
-      sheet.classList.remove("closing");
-      page.innerHTML = "";
-      root.style.overflow = "";
-      syncVideos();
-      document.title = "Martina Agueci — video editor, motion & graphic designer";
-      if (lastFocus && lastFocus.focus) lastFocus.focus({ preventScroll: true });
-      if (heroVisible) runScript();
-    }, calm ? 0 : 330);
-  }
-  function requestClose() {
-    if (openedInside) { openedInside = false; history.back(); }
-    else { history.replaceState(null, "", location.pathname + location.search + "#lavori"); closeSheet(); }
-  }
-  function route() {
-    const m = location.hash.match(/^#\/lavori\/([\w-]+)/);
-    if (m) openSheet(m[1]);
-    else closeSheet();
-  }
-  grid.addEventListener("click", (e) => {
-    const a = e.target.closest(".card");
-    if (!a || e.metaKey || e.ctrlKey) return;
-    if (sheet.hidden) openedInside = true;
-  });
-  addEventListener("hashchange", route);
-  $("[data-close]").addEventListener("click", requestClose);
-  const go = (d) => { const w = WORKS[(current + d + WORKS.length) % WORKS.length]; history.replaceState(null, "", "#/lavori/" + w.id); openSheet(w.id); };
-  $("[data-prev]").addEventListener("click", () => go(-1));
-  $("[data-next]").addEventListener("click", () => go(1));
-  page.addEventListener("click", (e) => {
-    const n = e.target.closest(".sp__next");
-    if (n) { e.preventDefault(); go(1); return; }
-    const read = e.target.closest("[data-read]");
-    const f = read ? $(".sp__img", read.closest(".sp__series").nextElementSibling) : e.target.closest(".sp__img");
-    if (f) openLightbox(f);
-  });
-  addEventListener("keydown", (e) => {
-    if (lightbox.open) {
-      if (e.key === "ArrowRight") stepImage(1);
-      if (e.key === "ArrowLeft") stepImage(-1);
+  const inside = (a) => a && a.origin === location.origin && !a.target && !a.hasAttribute("download") && a.pathname.startsWith(new URL(T.root).pathname);
+  document.addEventListener("click", (e) => {
+    const a = e.target.closest("a[href]"); if (!inside(a) || e.defaultPrevented || e.metaKey || e.ctrlKey || e.shiftKey || e.button) return;
+    if (a.classList.contains("skip")) return;
+    const same = a.pathname.replace(/index\.html$/, "") === location.pathname.replace(/index\.html$/, "");
+    e.preventDefault();
+    if (same) {
+      const t = a.hash ? document.getElementById(a.hash.slice(1)) : null;
+      scrollTo({ top: t ? t.getBoundingClientRect().top + scrollY : 0, behavior: T.calm ? "auto" : "smooth" });
+      if (a.hash !== location.hash) history.replaceState(history.state, "", a.hash || location.pathname);
       return;
     }
-    if (sheet.hidden) return;
-    if (e.key === "Escape") requestClose();
-    if (e.key === "ArrowRight" && !e.target.closest("video")) go(1);
-    if (e.key === "ArrowLeft" && !e.target.closest("video")) go(-1);
-    if (e.key === "Tab") { // focus dentro la scheda
-      const f = $$("button, a, video, iframe:not([inert])", sheet).filter((x) => x.offsetParent !== null);
-      if (!f.length) return;
-      if (e.shiftKey && document.activeElement === f[0]) { e.preventDefault(); f[f.length - 1].focus(); }
-      else if (!e.shiftKey && document.activeElement === f[f.length - 1]) { e.preventDefault(); f[0].focus(); }
-    }
+    const card = a.closest(".bar, .next");
+    go(a.href, { from: card ? { color: getComputedStyle(card).getPropertyValue("--c").trim(), rect: card.getBoundingClientRect() } : null });
   });
+  const warm = (e) => { const a = e.target.closest?.("a[href]"); if (inside(a) && a.pathname !== location.pathname) pull(a.href).catch(() => {}); };
+  document.addEventListener("pointerover", warm, { passive: true }); document.addEventListener("focusin", warm);
+  let path = location.pathname;
+  addEventListener("popstate", (e) => { if (location.pathname === path) return; path = location.pathname; go(location.href, { push: false, y: e.state?.y || 0 }); });
+  const keep = history.pushState; history.pushState = function (...a) { keep.apply(this, a); path = location.pathname; };
 
-  /* ---------- Immagini a pieno schermo ---------- */
-  const lbImg = $("[data-lb-img]");
-  const lbStage = $("[data-lb-stage]");
-  const lbZoom = $("[data-lb-zoom]");
-  let gallery = [], imageIndex = 0;
-  function setZoom(zoomed) {
-    lbStage.classList.toggle("is-zoomed", zoomed);
-    lbZoom.setAttribute("aria-pressed", String(zoomed));
-    lbZoom.textContent = zoomed ? "− Zoom" : "+ Zoom";
-    lbStage.scrollTo(0, 0);
-  }
-  function stepImage(delta) {
-    imageIndex = (imageIndex + delta + gallery.length) % gallery.length;
-    const figure = gallery[imageIndex];
-    setZoom(false);
-    lbImg.classList.toggle("book-page", !!figure.dataset.series);
-    lbImg.src = figure.dataset.full;
-    lbImg.alt = $("img", figure).alt;
-    $("[data-lb-title]").textContent = $("figcaption", figure)?.textContent || lbImg.alt;
-  }
-  function openLightbox(figure) {
-    gallery = $$(".sp__img", page).filter((f) => f.dataset.series === figure.dataset.series);
-    imageIndex = gallery.indexOf(figure);
-    $("[data-lb-nav]").hidden = gallery.length < 2;
-    stepImage(0);
-    lightbox.showModal();
-    syncVideos();
-  }
-  function toggleZoom(event) {
-    if (lbZoom.hidden) return;
-    const rect = lbImg.getBoundingClientRect();
-    const zoomed = !lbStage.classList.contains("is-zoomed");
-    setZoom(zoomed);
-    if (!zoomed || event.target !== lbImg) return;
-    const x = (event.clientX - rect.left) / rect.width;
-    const y = (event.clientY - rect.top) / rect.height;
-    lbStage.scrollTo(x * lbImg.width - lbStage.clientWidth / 2, y * lbImg.height - lbStage.clientHeight / 2);
-  }
-  function updateZoom() {
-    if (!lightbox.open || lbStage.classList.contains("is-zoomed")) return;
-    const fits = lbImg.width >= lbImg.naturalWidth;
-    lbZoom.hidden = fits;
-    lbImg.classList.toggle("fits", fits);
-  }
-  lbImg.addEventListener("load", updateZoom);
-  new ResizeObserver(updateZoom).observe(lbImg);
-  lbImg.addEventListener("click", toggleZoom);
-  lbZoom.addEventListener("click", toggleZoom);
-  $("[data-lb-prev]").addEventListener("click", () => stepImage(-1));
-  $("[data-lb-next]").addEventListener("click", () => stepImage(1));
-  $("[data-lb-close]").addEventListener("click", () => lightbox.close());
-  lbStage.addEventListener("click", (e) => { if (e.target === lbStage) lightbox.close(); });
-  lightbox.addEventListener("close", () => {
-    lbImg.removeAttribute("src");
-    gallery = [];
-    syncVideos();
-  });
-
-  /* ---------- PERCORSO: pellicola orizzontale ---------- */
-  const path = $("[data-path]");
-  const track = $("[data-film-track]");
-  const bar = $("[data-film-bar]");
-  let pathRange = 0;
-  function sizePath() {
-    if (isPhone()) { path.style.height = ""; track.style.transform = ""; pathRange = 0; return; }
-    pathRange = Math.max(0, track.scrollWidth - innerWidth);
-    path.style.height = innerHeight + pathRange + "px";
-  }
-  function scrubPath() {
-    if (!pathRange) return;
-    const r = path.getBoundingClientRect();
-    const p = clamp(-r.top / (r.height - innerHeight), 0, 1);
-    track.style.transform = `translate3d(${-p * pathRange}px,0,0)`;
-    bar.style.setProperty("--p", p.toFixed(4));
-  }
-  const film = $("[data-film]");
-  film.addEventListener("scroll", () => {
-    if (!isPhone()) return;
-    const max = film.scrollWidth - film.clientWidth;
-    bar.style.setProperty("--p", max ? (film.scrollLeft / max).toFixed(4) : 0);
-  }, { passive: true });
-
-  /* ---------- CONTATTI ---------- */
-  const emailBtn = $("[data-copy-email]");
-  $("[data-email-label]").textContent = SITE.email;
-  const pow = $("[data-copied]");
-  emailBtn.addEventListener("click", async () => {
-    let ok = false;
-    try { await navigator.clipboard.writeText(SITE.email); ok = true; } catch (e) {}
-    if (!ok) { location.href = "mailto:" + SITE.email; return; }
-    pow.textContent = "Copiata!";
-    pow.classList.add("show");
-    if (puppets.contact) puppets.contact.jump();
-    setTimeout(() => pow.classList.remove("show"), 1500);
-  });
-  const phone = $("[data-phone]");
-  if (SITE.phone) { phone.href = "tel:" + SITE.phone.replace(/\s+/g, ""); phone.textContent = SITE.phone; } else phone.remove();
-  $("[data-place]").textContent = SITE.place || "";
-  const socials = $("[data-socials]");
-  const links = [{ label: "Apri la mail ↗", url: "mailto:" + SITE.email }, ...(SITE.socials || []).filter((s) => s.url)];
-  socials.innerHTML = links.map((s) => `<a href="${s.url}" ${s.url.startsWith("http") ? 'target="_blank" rel="noopener"' : ""}>${s.label}</a>`).join("");
-
-  /* ---------- Il coccodrillo fotografo (flash!) ---------- */
-  const croc = $("[data-croc]");
-  const flash = $("[data-flash]");
-  if (croc) {
-    let busy = false;
-    const shoot = () => {
-      if (busy) return;
-      busy = true;
-      croc.classList.remove("snap"); void croc.offsetWidth; croc.classList.add("snap");
-      setTimeout(() => {
-        if (!calm) { flash.classList.remove("go"); void flash.offsetWidth; flash.classList.add("go"); }
-        croc.classList.add("said");
-      }, 260);
-      setTimeout(() => { croc.classList.remove("said"); busy = false; }, 1800);
-    };
-    croc.addEventListener("click", shoot);
-    new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) setTimeout(shoot, 700); }), { threshold: 0.6 }).observe(croc);
-  }
-
-  /* ---------- Il tesserino MIB ---------- */
-  const badge = $(".mib");
-  if (badge) badge.addEventListener("click", () => { badge.classList.remove("swing"); void badge.offsetWidth; badge.classList.add("swing"); });
-
-  /* ---------- Torna su ---------- */
-  $("[data-totop]").addEventListener("click", () => scrollTo({ top: 0, behavior: calm ? "auto" : "smooth" }));
-
-  /* ---------- Loop di scroll ---------- */
-  let ticking = false;
-  function onScroll() {
-    if (ticking) return;
-    ticking = true;
-    requestAnimationFrame(() => { ticking = false; onScrollNav(); parallax(); scrubPath(); });
-  }
-  addEventListener("scroll", onScroll, { passive: true });
-  addEventListener("resize", () => { sizePath(); onScroll(); });
-
-  // copertina visibile? (per fermare timecode e fumetto quando non serve)
-  new IntersectionObserver((es) => es.forEach((e) => {
-    heroVisible = e.isIntersecting;
-    if (heroVisible) { startTC(); if (started && sheet.hidden) runScript(); }
-    else { stopTC(); clearTimeout(scriptTimer); }
-  }), { threshold: 0.15 }).observe($(".hero"));
-
-  /* ---------- Countdown e partenza ---------- */
-  let started = false;
-  function start() {
-    started = true;
-    $$(".hero__line").forEach((l, i) => setTimeout(() => l.classList.add("in"), i * 160));
-    setTimeout(runScript, calm ? 0 : 450);
-    sizePath(); onScroll(); route();
-    if (sheet.hidden) syncVideos();
-  }
-  async function leader() {
-    const el = $(".leader");
-    const num = $(".leader__num", el);
-    for (const n of ["3", "2", "1"]) { num.textContent = n; await wait(480); }
-    el.classList.add("gone");
-    try { sessionStorage.setItem("leader", "1"); } catch (e) {}
-    start();
-    await wait(820);
-    root.classList.remove("intro");
-  }
-  if (root.classList.contains("intro")) leader();
-  else start();
-  addEventListener("load", () => { sizePath(); onScroll(); });
+  start(); onScroll();
+  if (location.hash) requestAnimationFrame(() => document.getElementById(location.hash.slice(1))?.scrollIntoView());
 })();

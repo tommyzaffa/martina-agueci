@@ -2,16 +2,20 @@
    CONTENUTI DEL SITO
    ---------------------------------------------------------
    Qui si modificano testi, lavori, contatti.
+   Dopo ogni modifica: node build.mjs (rigenera le pagine).
    Ogni lavoro ha:
-     id        → usato nell'indirizzo (#/lavori/id)
+     id        → usato nell'indirizzo (lavori/id/)
      title     → titolo
      year      → anno ("—" = non mostrato)
      cats      → categorie: video | motion | grafica | foto
-     size      → forma della vignetta nella griglia: xl | l | w | t | s
-     cover     → immagine della vignetta
-     preview   → (facoltativo) video muto che parte quando la vignetta è visibile
-     badge     → (facoltativo) bollino rosso sulla vignetta
-     summary   → frase breve sulla vignetta
+     color     → colore della barra e della testata
+     lines     → il titolo diviso in righe (ogni riga riempie la larghezza)
+     cover     → immagine dentro la barra
+     pos / fit → (facoltativi) taglio della copertina: pos "bottom", fit "contain" = intera
+     zoom      → (facoltativo) [foto, video] ingrandisce la copertina per nascondere le bande nere
+     preview   → (facoltativo) video muto che parte quando la barra si apre
+     badge     → (facoltativo) nota accanto all’anno
+     summary   → frase breve sotto il titolo
      client / role / tools → righe della scheda
      link      → (facoltativo) { label, url } sito esterno
      body      → paragrafi di descrizione
@@ -27,10 +31,57 @@ window.SITE = {
   phone: "", // vuoto = il pulsante del telefono non compare
   place: "Losone, Ticino (CH)",
   socials: [
-    { label: "Instagram ↗", url: "https://www.instagram.com/_tina0.__/" },
-    { label: "LinkedIn ↗", url: "https://www.linkedin.com/in/martina-agueci-1a70b9258/" },
+    { label: "Instagram", url: "https://www.instagram.com/_tina0.__/" },
+    { label: "LinkedIn", url: "https://www.linkedin.com/in/martina-agueci-1a70b9258/" },
   ],
 };
+
+window.ABOUT = {
+  lead: ["Sono una video editor", "e visual designer."],
+  body: [
+    "Mi sono specializzata in montaggio e post-produzione al CISA, dopo la formazione in Interactive Media Design al CSIA.",
+    "Unisco audiovisivo, grafica e comunicazione visiva, con un debole per il <b>documentario</b> e per le opere <b>sperimentali</b>. Ho fatto parte del comitato di selezione del MERGE Film Festival di Massagno, il primo festival in Svizzera dedicato al cinema e all’intelligenza artificiale.",
+    "p.s. nel tempo libero disegno. Tantissimo.",
+  ],
+  photo: { src: "assets/me/camera.webp", w: 1400, h: 935, alt: "Martina con la macchina fotografica in mano", caption: "Questa sono io. Quella vera." },
+  sheet: [
+    ["Nome", "Martina «Tina» Agueci"],
+    ["Classe", "Video editor · Motion &amp; graphic designer"],
+    ["Base", "Losone, Ticino 🇨🇭"],
+    ["Lingue", "Italiano (madrelingua) · Inglese (B1)"],
+  ],
+  powers: ["Montaggio e post-produzione", "Motion graphics", "Grafica e web design", "Camera live e fotografia", "Presa diretta", "Animazione, 3D (base), disegno a mano e digitale"],
+  inventory: ["Premiere Pro", "After Effects", "DaVinci Resolve", "Photoshop", "Illustrator", "InDesign", "Adobe XD", "Krita", "Biro blu"],
+  // foto in fila sotto il percorso
+  photos: [
+    { src: "assets/me/bts-camera-1.webp", w: 817, h: 1200, alt: "Martina dietro una telecamera durante un evento", caption: "dietro la camera" },
+    { src: "assets/me/bts-cisa-1.webp", w: 1200, h: 900, alt: "Martina riprende con la telecamera a spalla in un palazzetto", caption: "camera a spalla" },
+    { src: "assets/props/ritratto-1.webp", w: 1600, h: 912, alt: "Ritratto in movimento con una mano sugli occhi", caption: "tempi lunghi" },
+    { src: "assets/props/ritratto-2.webp", w: 1600, h: 975, alt: "Il volto di profilo nella luce della proiezione", caption: "" },
+    { src: "assets/props/badge-mib.webp", w: 420, h: 592, alt: "Tesserino Men in Black di Martina, fatto per carnevale", caption: "tesserino ufficiale (era carnevale)" },
+  ],
+};
+
+window.PATH = [
+  { year: "2026", role: "Selezionatrice, graphic designer e video editor", where: "MERGE Film Festival, Massagno", text: "Membro del comitato di selezione dei film. Grafiche animate e montaggi per il web." },
+  { year: "2026", role: "Video editor", where: "Lugano Dance Project", text: "Montaggi video per social, YouTube e Instagram." },
+  { year: "2026", role: "Fonica e data wrangler", where: "Spring Academy", text: "Presa diretta per un corto di Lin Yihan; data wrangling per un corto di Anastassya Angelova." },
+  { year: "2023 – 2026", role: "Live camera operator e video editor", where: "Locarno Film Festival", text: "Contenuti video da interviste ed eventi per Instagram e YouTube. Supervisione dei montaggi degli studenti CISA." },
+  { year: "2025", role: "Camera operator", where: "Winterland Locarno · Sconfinare Festival, Bellinzona", text: "Riprese live di concerti sotto palco e di interviste." },
+  { year: "2024", role: "Live camera operator e video editor", where: "JazzAscona", text: "Contenuti video da interviste e concerti live per Instagram e YouTube." },
+  { year: "2022", role: "Camera operator e video editor", where: "Studio Media Tree di Vito Robbiani · 5 giorni", text: "Intervista sulla mostra «Uomini in blu» dell’artista Mario Comensoli." },
+  { year: "2019 – 2022", role: "Stage in studi grafici", where: "", list: [
+    ["Tipografia Pedrazzini", "Locarno — poligrafia"],
+    ["Key-Design", "Cadenazzo — video editing e web design"],
+    ["Lucas Design", "Giubiasco — graphic design e animazione"],
+  ] },
+];
+
+window.SCHOOL = [
+  { year: "2025 – 2026", role: "Montaggio e post-produzione", where: "Specializzazione SPD", text: "CISA – Conservatorio internazionale di scienze audiovisive" },
+  { year: "2023 – 2025", role: "Designer visivo", where: "Scuola specializzata superiore SSS", text: "CISA – Conservatorio internazionale di scienze audiovisive" },
+  { year: "2018 – 2023", role: "Interactive Media Design", where: "Formazione", text: "CSIA – Centro scolastico per le industrie artistiche" },
+];
 
 const V = "assets/video/";
 const W = "assets/works/";
@@ -43,11 +94,11 @@ function bookPage(n, caption) {
 window.WORKS = [
   {
     id: "utopia",
+    color: "#FF9D57", lines: ["µtopia"],
     title: "µtopia",
     year: "2026",
     cats: ["video", "motion", "grafica"],
-    size: "xl",
-    cover: W + "utopia/still-01.webp",
+    cover: W + "utopia/still-01.webp", pos: "bottom", zoom: [1.16, 1.36],
     preview: V + "utopia-clip.mp4",
     badge: "3 festival",
     summary: "Montaggio, locandina e titoli per il documentario di Leonardo Saldarini",
@@ -93,11 +144,11 @@ window.WORKS = [
   },
   {
     id: "merge",
+    color: "#C5ABF2", lines: ["MERGE", "Film Festival"],
     title: "MERGE Film Festival",
     year: "2026",
     cats: ["motion", "grafica", "video"],
-    size: "t",
-    cover: V + "merge-reel.webp",
+    cover: V + "merge-reel.webp", fit: "contain",
     preview: V + "merge-reel-prev.mp4",
     summary: "Comitato di selezione, grafiche animate, montaggi e Partner Book",
     client: "MERGE Film Festival, Massagno",
@@ -125,10 +176,10 @@ window.WORKS = [
   },
   {
     id: "kuray",
+    color: "#F7A8CF", lines: ["Kuray"],
     title: "Kuray",
     year: "2024",
     cats: ["video"],
-    size: "w",
     cover: W + "kuray/copertina.webp",
     preview: V + "kuray-prev.mp4",
     summary: "Corto documentario su un rapper ticinese emergente",
@@ -152,10 +203,10 @@ window.WORKS = [
   },
   {
     id: "comensoli",
+    color: "#83BFF2", lines: ["Mario Comensoli", "a Chiasso"],
     title: "Mario Comensoli a Chiasso",
     year: "2022",
     cats: ["video"],
-    size: "w",
     cover: V + "comensoli-prev.webp",
     preview: V + "comensoli-prev.mp4",
     summary: "Video sulla mostra «Uomini in blu», tra riprese e montaggio",
@@ -178,10 +229,10 @@ window.WORKS = [
   },
   {
     id: "these-are-not-songs",
+    color: "#FFE75E", lines: ["These Are", "Not Songs"],
     title: "These Are Not Songs",
     year: "2026",
     cats: ["grafica", "foto"],
-    size: "t",
     cover: W + "album/cover.webp",
     summary: "Copertina d’album per Thomas Zaffalon: foto e grafica",
     client: "Thomas Zaffalon",
@@ -200,10 +251,10 @@ window.WORKS = [
   },
   {
     id: "idros",
+    color: "#F6DCA8", lines: ["Idros"],
     title: "Idros",
     year: "2026",
     cats: ["grafica"],
-    size: "xl",
     cover: W + "idros/logo-3.webp",
     summary: "Logo per un nuovo ristorante a Milano Marittima",
     client: "IDROS Milano Marittima — ristorante, cena spettacolo e club",
@@ -228,10 +279,10 @@ window.WORKS = [
   },
   {
     id: "fodup",
+    color: "#D5D6D3", lines: ["Fod’UP"],
     title: "Fod’UP",
     year: "2026",
     cats: ["grafica"],
-    size: "t",
     cover: W + "fodup/logo-2.webp",
     summary: "Logo ed etichette per un laboratorio di tessuti upcycled",
     role: "Logo ed etichette",
@@ -252,10 +303,10 @@ window.WORKS = [
   },
   {
     id: "fallen-hot-dogs",
+    color: "#FF7F66", lines: ["The Fallen", "Hot-Dogs"],
     title: "The Fallen Hot-Dogs",
     year: "2024",
     cats: ["grafica"],
-    size: "t",
     cover: W + "fallen/mockup-1.webp",
     summary: "Logo per una band",
     client: "The Fallen Hot-Dogs",
@@ -269,10 +320,10 @@ window.WORKS = [
   },
   {
     id: "bosco",
+    color: "#7CC49B", lines: ["Nel bosco"],
     title: "Nel bosco",
     year: "—",
     cats: ["foto"],
-    size: "t",
     cover: W + "bosco/6548.webp",
     summary: "Shooting fotografico per un amico",
     client: "—",

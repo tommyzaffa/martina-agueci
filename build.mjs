@@ -1,0 +1,258 @@
+/* Genera le pagine del sito a partire da js/data.js.   →   node build.mjs   */
+import fs from "node:fs";
+import path from "node:path";
+import vm from "node:vm";
+import crypto from "node:crypto";
+import { fileURLToPath } from "node:url";
+
+const ROOT = path.dirname(fileURLToPath(import.meta.url));
+const SITE_URL = "https://tommyzaffa.github.io/martina-agueci/";
+const read = (f) => fs.readFileSync(path.join(ROOT, f), "utf8");
+const ver = (f) => f + "?v=" + crypto.createHash("md5").update(read(f)).digest("hex").slice(0, 8);
+
+const window = {};
+vm.runInNewContext(read("js/data.js"), { window });
+const { SITE, WORKS, ABOUT, PATH, SCHOOL } = window;
+const CAT = { video: "Video", motion: "Motion", grafica: "Grafica", foto: "Foto" };
+const LILAC = "#C5ABF2", YELLOW = "#FFE75E", ORANGE = "#FF9D57", BLUE = "#83BFF2";
+const strip = (t) => t.replace(/<[^>]+>/g, "").replace(/&amp;/g, "&");
+const attr = (t) => strip(t).replace(/&/g, "&amp;").replace(/"/g, "&quot;");
+const cats = (w) => w.cats.map((c) => CAT[c]).join(", ");
+const year = (w) => (w.year && w.year !== "—" ? w.year : "");
+const lines = (l) => l.map((t) => `<span class="ln">${t}</span>`).join(" ");
+const ext = 'target="_blank" rel="noopener"';
+
+function layout({ file, title, desc, color, page, main, footer = true }) {
+  const depth = file.split("/").length - 1, R = "../".repeat(depth), home = R || "./";
+  const url = SITE_URL + file.replace(/index\.html$/, "");
+  const here = (p) => (p === page ? ' aria-current="page"' : "");
+  const html = `<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>${title}</title>
+  <meta name="description" content="${attr(desc)}" />
+  <meta name="theme-color" content="${color}" />
+  <link rel="canonical" href="${url}" />
+  <meta property="og:title" content="${attr(title)}" />
+  <meta property="og:description" content="${attr(desc)}" />
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="${url}" />
+  <meta property="og:image" content="${SITE_URL}assets/og.jpg" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <link rel="icon" type="image/png" href="${R}assets/favicon.png" />
+  <link rel="apple-touch-icon" href="${R}assets/apple-touch-icon.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Anybody:wdth,wght@50..150,400..900&amp;display=swap" rel="stylesheet" />
+  ${page === "home" ? `<link rel="preload" as="image" href="assets/cast/tina.webp" />\n  ` : ""}<link rel="stylesheet" href="${R}${ver("css/style.css")}" />
+  <script>
+    document.documentElement.classList.add("js");${page === "home" ? `
+    (function (h) { // vecchi indirizzi (#/lavori/utopia, #chi-sono…)
+      var m = h.match(/^#\\/lavori\\/([\\w-]+)/);
+      if (m) location.replace("lavori/" + m[1] + "/");
+      else if (/^#(chi-sono|percorso|formazione)$/.test(h)) location.replace("chi-sono/" + (h === "#chi-sono" ? "" : h));
+      else if (h === "#contatti") location.replace("contatti/");
+    })(location.hash);` : ""}
+  </script>
+</head>
+<body data-page="${page}" data-color="${color}" style="--c:${color}">
+  <a class="skip" href="#main">Salta al contenuto</a>
+  <header class="nav" data-nav>
+    <a class="nav__brand" href="${home}">Martina Agueci</a>
+    <nav aria-label="Principale">
+      <a href="${home}#lavori"${page === "work" ? ' aria-current="true"' : ""}>Lavori</a>
+      <a href="${R}chi-sono/"${here("about")}>Chi sono</a>
+      <a href="${R}contatti/"${here("contact")}>Contatti</a>
+    </nav>
+  </header>
+  <main id="main" tabindex="-1">
+${main(R)}
+  </main>
+  <footer class="foot" data-foot${footer ? "" : " hidden"}>
+    <a class="foot__mail" href="mailto:${SITE.email}">${SITE.email}</a>
+    <p>${SITE.socials.map((s) => `<a href="${s.url}" ${ext}>${s.label}</a>`).join("")}<span>© 2026 Martina Agueci</span></p>
+    <div class="stage foot__cat" data-actor="gattino" data-enter="no" aria-hidden="true"></div>
+  </footer>
+  <script src="${R}${ver("js/cast-data.js")}" defer></script>
+  <script src="${R}${ver("js/cast.js")}" defer></script>
+  <script src="${R}${ver("js/hero.js")}" defer></script>
+  <script src="${R}${ver("js/bars.js")}" defer></script>
+  <script src="${R}${ver("js/main.js")}" defer></script>
+</body>
+</html>
+`;
+  fs.mkdirSync(path.join(ROOT, path.dirname(file)), { recursive: true });
+  fs.writeFileSync(path.join(ROOT, file), html);
+  console.log("✓", file);
+}
+
+/* ---------- home: copertina + lavori ---------- */
+const count = (f) => WORKS.filter((w) => w.cats.includes(f)).length;
+layout({
+  file: "index.html", page: "home", color: LILAC,
+  title: "Martina Agueci — video editor, motion & graphic designer",
+  desc: "Portfolio di Martina Agueci: montaggio e post-produzione, motion design, grafica, fotografia e disegno. Losone, Ticino.",
+  main: (R) => `    <section class="hero" data-hero>
+      <h1 class="vh">Martina Agueci</h1>
+      <canvas aria-hidden="true"></canvas>
+      <button class="hero__swap" type="button" data-swap>Cambia personaggio</button>
+      <p>Video editor, motion e graphic designer.<br />Monto video, animo cose e disegno maghi.</p>
+      <a class="hero__go" href="#lavori">Guarda i lavori</a>
+    </section>
+    <section class="shelf" id="lavori" data-bars style="--n:${WORKS.length}" aria-labelledby="t-lavori">
+      <div class="shelf__pin">
+        <h2 class="vh" id="t-lavori">Lavori</h2>
+        <div class="filters" role="group" aria-label="Filtra i lavori">
+          <button type="button" data-filter="all" aria-pressed="true">Tutto</button>
+${Object.keys(CAT).filter(count).map((c) => `          <button type="button" data-filter="${c}" aria-pressed="false">${CAT[c]}</button>`).join("\n")}
+        </div>
+        <div class="stage shelf__cat" data-actor="gattone" data-cat aria-hidden="true"></div>
+        <div class="bars">
+${WORKS.map((w) => `          <a class="bar" href="${R}lavori/${w.id}/" data-cats="${w.cats.join(" ")}" style="--c:${w.color}${w.fit ? `;--fit:${w.fit}` : ""}${w.pos ? `;--pos:${w.pos}` : ""}${w.zoom ? `;--zi:${w.zoom[0]};--zv:${w.zoom[1]}` : ""}" aria-label="${attr(w.title)}. ${attr(w.summary)}">
+            <span class="bar__media"><img src="${R}${w.cover}" alt="" loading="lazy" decoding="async" />${w.preview ? `<video muted loop playsinline preload="none" data-src="${R}${w.preview}" aria-hidden="true" tabindex="-1"></video>` : ""}</span>
+            <span class="bar__spine">${w.title}</span>
+            <span class="bar__cap"><strong>${w.title}</strong><span>${w.summary}</span><small>${[year(w), cats(w), w.badge].filter(Boolean).join(" · ")}</small></span>
+          </a>`).join("\n")}
+        </div>
+      </div>
+    </section>`,
+});
+
+/* ---------- chi sono ---------- */
+const row = (r) => `        <li class="row" data-in>
+          <p class="row__year">${r.year}</p>
+          <div><h3>${r.role}</h3>${r.where ? `<p class="row__where">${r.where}</p>` : ""}</div>
+          ${r.list ? `<ul class="row__text">${r.list.map(([a, b]) => `<li><b>${a}</b>, ${b}</li>`).join("")}</ul>` : `<p class="row__text">${r.text}</p>`}
+        </li>`;
+layout({
+  file: "chi-sono/index.html", page: "about", color: YELLOW,
+  title: "Chi sono — Martina Agueci",
+  desc: "Video editor e visual designer, specializzata in montaggio e post-produzione al CISA. Losone, Ticino.",
+  main: (R) => `    <section class="top about">
+      <h1 class="big" data-stretch>${lines(ABOUT.lead)}</h1>
+      <figure class="about__photo" data-in>
+        <img src="${R}${ABOUT.photo.src}" width="${ABOUT.photo.w}" height="${ABOUT.photo.h}" alt="${ABOUT.photo.alt}" />
+        <figcaption>${ABOUT.photo.caption}</figcaption>
+      </figure>
+      <div class="about__body" data-in>${ABOUT.body.map((p) => `<p>${p}</p>`).join("")}</div>
+    </section>
+    <section class="sheet" aria-labelledby="t-scheda">
+      <div class="stage sheet__tina" data-actor="tina" data-tina role="img" aria-label="Tina, l’avatar disegnato da Martina"></div>
+      <div class="sheet__data">
+        <h2 id="t-scheda" data-in>Scheda personaggio</h2>
+        <dl data-in>${ABOUT.sheet.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join("")}<div><dt>Poteri speciali</dt><dd><ul>${ABOUT.powers.map((p) => `<li>${p}</li>`).join("")}</ul></dd></div><div><dt>Inventario</dt><dd>${ABOUT.inventory.join(", ")}</dd></div></dl>
+      </div>
+    </section>
+    <section class="list" id="percorso" aria-labelledby="t-percorso">
+      <h2 id="t-percorso" data-in>Percorso</h2>
+      <ol>
+${PATH.map(row).join("\n")}
+      </ol>
+    </section>
+    <section class="photos" aria-label="Foto" data-drag>
+      <div class="photos__track">
+${ABOUT.photos.map((p) => `        <figure><img src="${R}${p.src}" width="${p.w}" height="${p.h}" alt="${p.alt}" loading="lazy" draggable="false" /><figcaption>${p.caption}</figcaption></figure>`).join("\n")}
+      </div>
+    </section>
+    <section class="list" id="formazione" aria-labelledby="t-formazione">
+      <h2 id="t-formazione" data-in>Formazione</h2>
+      <ol>
+${SCHOOL.map(row).join("\n")}
+      </ol>
+    </section>`,
+});
+
+/* ---------- contatti ---------- */
+layout({
+  file: "contatti/index.html", page: "contact", color: ORANGE, footer: false,
+  title: "Contatti — Martina Agueci",
+  desc: "Un montaggio, un titolo animato, un logo, una locandina, un mago. Scrivimi.",
+  main: () => `    <section class="top contact">
+      <h1 class="big" data-stretch>${lines(["Facciamo", "qualcosa insieme?"])}</h1>
+      <div class="contact__body" data-in>
+        <p>Un montaggio, un titolo animato, un logo, una locandina, un mago. Scrivimi.</p>
+        <p class="contact__mail"><a href="mailto:${SITE.email}">${SITE.email}</a><button type="button" data-copy="${SITE.email}" aria-live="polite">Copia</button></p>
+        ${SITE.phone ? `<p><a href="tel:${SITE.phone.replace(/\s+/g, "")}">${SITE.phone}</a></p>` : ""}
+        <p class="contact__links">${SITE.socials.map((s) => `<a href="${s.url}" ${ext}>${s.label}</a>`).join("")}<span>${SITE.place}</span></p>
+      </div>
+      <div class="stage contact__cat" data-actor="papillon" data-greeter aria-hidden="true"></div>
+    </section>`,
+});
+
+/* ---------- un lavoro ---------- */
+const ratioOf = (m) => m.ratio || (m.vertical ? 9 / 16 : m.tall ? 1 / Math.SQRT2 : 16 / 9);
+function figure(m, title, R) {
+  const ratio = ratioOf(m);
+  const label = attr(m.alt || (m.caption ? `${m.caption} — ${title}` : title));
+  const cap = m.caption ? `<figcaption>${m.caption}</figcaption>` : "";
+  if (m.type === "vimeo") return `<figure class="m m--video" style="--ratio:${ratio}">
+          <div class="m__trailer">
+            <iframe inert title="${label}" data-vimeo="${m.src}&amp;autoplay=1&amp;muted=1&amp;playsinline=1&amp;dnt=1" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen></iframe>
+            <a href="${m.link}" ${ext}><img src="${R}${m.poster}" alt="" /><span>Guarda il trailer</span></a>
+          </div>
+          <figcaption>${m.caption}, su <a href="${m.link}" ${ext}>Swiss Films</a></figcaption>
+        </figure>`;
+  if (m.type === "video") return `<figure class="m m--video" style="--ratio:${ratio}">
+          <video muted playsinline controls preload="metadata" aria-label="${label}"${m.loop ? " loop" : ""}${m.poster ? ` poster="${R}${m.poster}"` : ""} src="${R}${m.src}"></video>${cap}
+        </figure>`;
+  return `<figure class="m m--img" style="--ratio:${ratio}" data-full="${R}${m.full || m.src}" data-series="${m.series || ""}">
+          <button type="button" aria-label="Ingrandisci ${label}" aria-haspopup="dialog"><img src="${R}${m.src}" alt="${label}" loading="lazy" decoding="async" /></button>${cap}
+        </figure>`;
+}
+function gallery(w, R) {
+  let html = "", start = 0;
+  for (let r = 0; start < w.media.length; r++) {
+    const l = w.mosaic?.[r] || 2, feature = l === "feature" && w.media.length - start >= 4, n = feature ? 4 : l > 0 ? l : 2;
+    const items = w.media.slice(start, start + n), series = items[0].series;
+    if (series && series !== w.media[start - 1]?.series) html += `
+      <div class="g__series"><h2>${series}</h2><button type="button" data-read aria-haspopup="dialog">Sfoglia</button></div>`;
+    const f = items.map((m) => figure(m, w.title, R)), kind = feature ? "feature" : items.length;
+    const inner = kind === 4 ? `<div class="g__pair">${f.slice(0, 2).join("")}</div><div class="g__pair">${f.slice(2).join("")}</div>` : f.join("\n        ");
+    html += `
+      <div class="g__row g__row--${kind}${feature && items[1].vertical ? " g__row--reel" : ""}${kind === 2 && items.every((m) => m.type === "img" && ratioOf(m) >= 0.9) ? " g__row--wide" : ""}">
+        ${inner}
+      </div>`;
+    start += items.length;
+  }
+  return html;
+}
+WORKS.forEach((w, i) => {
+  const next = WORKS[(i + 1) % WORKS.length];
+  const meta = [["Anno", w.year], ["Cliente", w.client], ["Ruolo", w.role], ["Strumenti", w.tools]].filter(([, v]) => v && v !== "—");
+  if (w.link) meta.push(["Sito", `<a href="${w.link.url}" ${ext}>${w.link.label.replace(" ↗", "")}</a>`]);
+  layout({
+    file: `lavori/${w.id}/index.html`, page: "work", color: w.color,
+    title: `${w.title} — Martina Agueci`, desc: w.summary + ".",
+    main: (R) => `    <article>
+    <header class="top work">
+      <h1 class="big" data-stretch>${lines(w.lines)}</h1>
+      <div class="work__body" data-in>${w.body.map((p) => `<p>${p}</p>`).join("")}</div>
+      <dl class="work__meta" data-in>${meta.map(([k, v]) => `<div><dt>${k}</dt><dd>${v.replaceAll(" · ", "&nbsp;· ")}</dd></div>`).join("")}</dl>
+    </header>${w.festivals ? `
+    <section class="fest" aria-labelledby="t-fest"><h2 id="t-fest">Selezioni ufficiali</h2><ul>${w.festivals.map(([n, d]) => `<li data-in><b>${n}</b><span>${d}</span></li>`).join("")}</ul></section>` : ""}
+    <div class="g">${gallery(w, R)}
+    </div>${w.credits ? `
+    <section class="credits" aria-labelledby="t-cred"><h2 id="t-cred">Crediti</h2><dl>${w.credits.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join("")}</dl></section>` : ""}
+    </article>
+    <a class="next" href="${R}lavori/${next.id}/" style="--c:${next.color}" data-next><span>Prossimo lavoro</span><strong class="big" data-stretch>${lines(next.lines)}</strong></a>`,
+  });
+});
+
+/* ---------- 404 ---------- */
+layout({
+  file: "404.html", page: "lost", color: BLUE, footer: false, title: "Pagina non trovata — Martina Agueci", desc: "Questa pagina non esiste.",
+  main: () => `    <section class="top lost">
+      <h1 class="big" data-stretch>${lines(["Qui non", "c’è niente"])}</h1>
+      <p><a href="${SITE_URL}">Torna all’inizio</a></p>
+      <div class="stage lost__who" data-actor="testa" aria-hidden="true"></div>
+    </section>`,
+});
+let e404 = read("404.html"); // la 404 viene servita da qualsiasi percorso: indirizzi assoluti
+e404 = e404.replace(/(href|src)="(?!https?:|#|mailto:|data:)(?:\.\/)?([^"]*)"/g, `$1="${new URL(SITE_URL).pathname}$2"`);
+fs.writeFileSync(path.join(ROOT, "404.html"), e404);
+
+/* ---------- mappa del sito ---------- */
+const urls = ["", "chi-sono/", "contatti/", ...WORKS.map((w) => `lavori/${w.id}/`)];
+fs.writeFileSync(path.join(ROOT, "sitemap.xml"), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.map((u) => `  <url><loc>${SITE_URL}${u}</loc></url>`).join("\n")}\n</urlset>\n`);
