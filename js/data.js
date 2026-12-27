@@ -27,7 +27,7 @@
 
 window.SITE = {
   name: "Martina Agueci",
-  email: "agutina2874@gmail.com",
+  email: "martina@martinagueci.com",
   phone: "", // vuoto = il pulsante del telefono non compare
   place: "Losone, Ticino (CH)",
   credit: { name: "Thomas Zaffalon", url: "https://tommyzaffa.com/" }, // chi ha fatto il sito, nel piede
@@ -354,7 +354,7 @@ window.LEGAL = {
         ["In breve", ["Questo sito non raccoglie dati su di te. Non ci sono statistiche, pubblicità, moduli da compilare o profili."]],
         ["Chi se ne occupa", [`Il sito è mio: Martina Agueci, Losone, Ticino (Svizzera). Per qualsiasi domanda sui tuoi dati scrivimi a ${mail}.`]],
         ["Chi ospita il sito", [`Le pagine stanno su GitHub Pages, un servizio di GitHub Inc. (Stati Uniti). Quando ne apri una, GitHub registra il tuo indirizzo IP per ragioni di sicurezza. È indispensabile per mostrarti il sito e proteggerlo, e io quei dati non li vedo. I dettagli sono nell’${out("https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement", "informativa di GitHub")}.`]],
-        ["Se mi scrivi", ["La tua email arriva in una casella Gmail, gestita da Google. Uso il tuo indirizzo e quello che mi scrivi solo per risponderti e per l’eventuale lavoro insieme. Non li passo a nessun altro e li tengo finché servono, o finché lo chiede la legge."]],
+        ["Se mi scrivi", ["Uso il tuo indirizzo e quello che mi scrivi solo per risponderti e per l’eventuale lavoro insieme. Non li passo a nessun altro e li tengo finché servono, o finché lo chiede la legge."]],
         ["Il trailer di µtopia", [`Il video sta su Vimeo (Vimeo.com Inc., Stati Uniti) e si carica solo se premi «Guarda il trailer». Da quel momento Vimeo riceve il tuo indirizzo IP e i dati del browser, secondo la ${out("https://vimeo.com/legal/privacy/policy", "sua informativa")}.`]],
         ["Link ad altri siti", ["Instagram, LinkedIn, Swiss Films e gli altri siti collegati hanno le loro regole. Finché non apri un link, non ricevono nulla da qui."]],
         ["I tuoi diritti", ["Puoi chiedermi quali dati ho su di te, farli correggere o cancellare, e opporti al loro uso. Valgono la legge svizzera sulla protezione dei dati (LPD) e, se ti trovi nell’Unione europea, il GDPR.", "Se qualcosa non ti convince puoi rivolgerti all’Incaricato federale della protezione dei dati e della trasparenza (IFPDT) o all’autorità del tuo Paese."]],
