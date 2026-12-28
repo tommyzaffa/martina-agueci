@@ -23,3 +23,6 @@ node_modules/
 *.ai
 *.aep
 *.prproj
+
+# immagini tenute solo sul computer, non pubblicate
+assets/works/fodup/porte-*.webp
