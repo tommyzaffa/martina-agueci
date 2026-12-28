@@ -44,9 +44,12 @@ main, .foot, body.is-down { background: var(--paper); }
 /* ---------- navigazione ---------- */
 .nav { position: fixed; inset: 0 0 auto; z-index: 20; display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 14px var(--pad); font-weight: 600; font-size: 17px; line-height: 1; transition: transform .5s var(--out), background-color .25s; }
 .nav a { text-decoration: none; white-space: nowrap; display: inline-block; padding: 12px 0; }
-.nav nav { display: flex; gap: clamp(16px, 2.4vw, 36px); }
+.nav nav { display: flex; align-items: center; gap: clamp(16px, 2.4vw, 36px); }
 .nav nav a { background: linear-gradient(currentColor, currentColor) 0 calc(100% - 7px) / 0 2px no-repeat; transition: background-size .45s var(--out); }
 .nav nav a:hover, .nav nav a[aria-current] { background-size: 100% 2px; }
+/* cambio di lingua: un'etichetta nera come «Guarda i lavori» */
+.nav .nav__lang { background: none; } .nav__lang span { display: block; padding: 5px 6px 4px; background: var(--ink); color: var(--paper); font-size: .82em; line-height: 1; transition: translate .25s var(--out); }
+.nav__lang:hover span { translate: 0 -2px; }
 .nav.is-past { background: var(--paper); }
 .nav.is-away { transform: translateY(-101%); }
 [data-page="home"] .nav:not(.is-past) .nav__brand { visibility: hidden; }
@@ -252,10 +255,12 @@ dt { color: var(--soft); }
   .hero p, .hero__go, .hero .hero__note { font-size: clamp(11.5px, 1.95vw, 14px); } .hero__who, .hero__go { bottom: 10px; } .hero .hero__note { top: 21px; }
 }
 
+@media (max-width: 359.9px) { .nav__brand span { display: none; } } /* schermi stretti: resta «Martina», c'è anche la lingua */
+
 /* ---------- telefono ---------- */
 @media (max-width: 759.9px) {
   .nav, .filters { font-size: 16px; }
-  .nav { padding-block: 8px; font-size: clamp(13px, 4.1vw, 16px); gap: 12px; } .nav nav { gap: clamp(10px, 3.6vw, 16px); }
+  .nav { padding-block: 8px; font-size: clamp(13px, 3.75vw, 16px); gap: 10px; } .nav nav { gap: clamp(9px, 3.2vw, 16px); }
   .shelf { height: calc(calc(100 * var(--sv)) + var(--n) * calc(34 * var(--sv))); }
   .shelf__pin { display: grid; grid-template-columns: 1fr auto; grid-template-rows: auto 1fr; }
   .filters { padding: 62px 0 14px var(--pad); align-content: end; align-items: end; gap: 0 16px; max-width: 210px; }

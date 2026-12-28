@@ -103,11 +103,16 @@
   function videos(on) { watch.disconnect(); watch.takeRecords(); media.forEach(halt); media = on ? $$(".g video, .g iframe[data-vimeo]") : []; media.forEach((v) => watch.observe(v)); }
 
   /* ---------- immagini a tutto schermo ---------- */
-  const box = document.createElement("dialog"); box.className = "box"; box.setAttribute("aria-label", "Immagini del lavoro");
-  box.innerHTML = `<div class="box__bar"><button type="button" data-x autofocus>Chiudi</button><span data-t aria-live="polite"></span><button type="button" data-z aria-pressed="false">Zoom</button><span data-n><button type="button" data-p aria-label="Immagine precedente">←</button><button type="button" data-s aria-label="Immagine successiva">→</button></span></div><div class="box__stage"><img alt="" /></div>`;
+  const WORDS = {
+    it: { box: "Immagini del lavoro", close: "Chiudi", out: "Riduci", prev: "Immagine precedente", next: "Immagine successiva" },
+    en: { box: "Project images", close: "Close", out: "Zoom out", prev: "Previous image", next: "Next image" },
+  };
+  const word = (k) => WORDS[document.documentElement.lang === "en" ? "en" : "it"][k];
+  const box = document.createElement("dialog"); box.className = "box";
+  box.innerHTML = `<div class="box__bar"><button type="button" data-x autofocus></button><span data-t aria-live="polite"></span><button type="button" data-z aria-pressed="false">Zoom</button><span data-n><button type="button" data-p>←</button><button type="button" data-s>→</button></span></div><div class="box__stage"><img alt="" /></div>`;
   document.body.appendChild(box);
   const im = $("img", box), stage = $(".box__stage", box), zb = $("[data-z]", box); let set = [], at = 0;
-  const zoom = (on) => { stage.classList.toggle("is-zoomed", on); zb.setAttribute("aria-pressed", String(on)); zb.textContent = on ? "Riduci" : "Zoom"; stage.scrollTo(0, 0); };
+  const zoom = (on) => { stage.classList.toggle("is-zoomed", on); zb.setAttribute("aria-pressed", String(on)); zb.textContent = on ? word("out") : "Zoom"; stage.scrollTo(0, 0); };
   function step(d) {
     at = (at + d + set.length) % set.length; const f = set[at]; zoom(false);
     im.classList.toggle("is-page", !!f.dataset.series); im.src = f.dataset.full; im.alt = $("img", f).alt;
@@ -131,6 +136,7 @@
   /* ---------- quello che succede in ogni pagina ---------- */
   let page = null;
   function start() {
+    box.setAttribute("aria-label", word("box")); $("[data-x]", box).textContent = word("close"); $("[data-p]", box).setAttribute("aria-label", word("prev")); $("[data-s]", box).setAttribute("aria-label", word("next"));
     page?.abort(); page = new AbortController();
     const signal = page.signal, main = $("#main");
     const stages = $$(".stage").map((el) => new T.Stage(el, signal));
@@ -145,7 +151,7 @@
     const tina = of("[data-tina]");
     if (tina) { tina.el.addEventListener("actor:in", () => setTimeout(() => tina.actor.wave(2.2), 650), { signal }); tina.el.addEventListener("actor:tap", () => tina.actor.cheer(1.6), { signal }); }
     $$("[data-copy]", main).forEach((b) => b.addEventListener("click", async () => {
-      try { await navigator.clipboard.writeText(b.dataset.copy); b.textContent = "Copiata!"; const g = of("[data-greeter]"); if (g) g.actor.hop(3); setTimeout(() => (b.textContent = "Copia"), 1800); }
+      try { await navigator.clipboard.writeText(b.dataset.copy); b.dataset.label ??= b.textContent; b.textContent = b.dataset.done; const g = of("[data-greeter]"); if (g) g.actor.hop(3); setTimeout(() => (b.textContent = b.dataset.label), 1800); }
       catch { location.href = "mailto:" + b.dataset.copy; }
     }, { signal }));
     main.addEventListener("click", (e) => {
@@ -176,7 +182,7 @@
     // col dito, nella copertina il menu sta solo in cima: più giù passerebbe sopra le frasi e il nome
     if (!T.fine && p === "home" && y > 12 && y <= line) nav.classList.add("is-away");
     // al computer i filtri dei lavori stanno in cima alla sezione: lì il menu si toglie di mezzo
-    const top = T.fine && p === "home" && innerWidth >= 760 ? $("#lavori").getBoundingClientRect().top : 1e4;
+    const top = T.fine && p === "home" && innerWidth >= 760 ? $("[data-bars]").getBoundingClientRect().top : 1e4;
     if (top < 50 && top > -60) nav.classList.add("is-away");
     lastY = y;
   }
@@ -229,6 +235,7 @@
       $("nav", nav).replaceWith(document.adoptNode($("[data-nav] nav", doc)));
       $(".nav__brand", nav).href = $(".nav__brand", doc).href;
       Object.assign(document.body.dataset, { page: doc.body.dataset.page, color: doc.body.dataset.color }); document.body.setAttribute("style", doc.body.getAttribute("style"));
+      document.documentElement.lang = doc.documentElement.lang; $(".skip").textContent = $(".skip", doc).textContent;
       document.title = doc.title; shown = new URL(url).pathname;
       for (const s of ['meta[name="theme-color"]', 'meta[name="description"]']) $(s)?.setAttribute("content", $(s, doc)?.getAttribute("content") || "");
       $('link[rel="canonical"]').href = $('link[rel="canonical"]', doc).href;
@@ -253,6 +260,7 @@
       if (a.hash !== location.hash) history.replaceState(history.state, "", a.hash || location.pathname);
       return;
     }
+    if (a.dataset.lang != null) return void go(a.href, { y: scrollY }); // cambio di lingua: si resta allo stesso punto della pagina
     const card = a.closest(".bar, .next");
     go(a.href, { from: card ? { color: getComputedStyle(card).getPropertyValue("--c").trim(), rect: card.getBoundingClientRect() } : null });
   });

@@ -7,9 +7,13 @@
   <meta name="description" content="Portfolio di Martina Agueci: montaggio e post-produzione, motion design, grafica, fotografia e disegno. Losone, Ticino." />
   <meta name="theme-color" content="#C5ABF2" />
   <link rel="canonical" href="https://martinagueci.com/" />
+  <link rel="alternate" hreflang="it" href="https://martinagueci.com/" />
+  <link rel="alternate" hreflang="en" href="https://martinagueci.com/en/" />
+  <link rel="alternate" hreflang="x-default" href="https://martinagueci.com/" />
   <meta property="og:title" content="Martina Agueci — video editor, motion &amp; graphic designer" />
   <meta property="og:description" content="Portfolio di Martina Agueci: montaggio e post-produzione, motion design, grafica, fotografia e disegno. Losone, Ticino." />
   <meta property="og:type" content="website" />
+  <meta property="og:locale" content="it_CH" />
   <meta property="og:url" content="https://martinagueci.com/" />
   <meta property="og:image" content="https://martinagueci.com/assets/og.jpg" />
   <meta name="twitter:card" content="summary_large_image" />
@@ -17,7 +21,7 @@
   <link rel="apple-touch-icon" href="assets/apple-touch-icon.png" />
   <link rel="preload" as="font" type="font/woff2" href="assets/fonts/anybody-latin.woff2" crossorigin />
   <link rel="preload" as="image" href="assets/cast/tina.webp" />
-  <link rel="stylesheet" href="css/style.css?v=c992c636" />
+  <link rel="stylesheet" href="css/style.css?v=b38c5712" />
   <script>
     document.documentElement.classList.add("js");
     (function (h) { // vecchi indirizzi (#/lavori/utopia, #chi-sono…)
@@ -31,11 +35,12 @@
 <body data-page="home" data-color="#C5ABF2" style="--c:#C5ABF2">
   <a class="skip" href="#main">Salta al contenuto</a>
   <header class="nav" data-nav>
-    <a class="nav__brand" href="./">Martina Agueci</a>
+    <a class="nav__brand" href="./">Martina<span> Agueci</span></a>
     <nav aria-label="Principale">
       <a href="./#lavori">Lavori</a>
       <a href="chi-sono/">Chi sono</a>
       <a href="contatti/">Contatti</a>
+      <a class="nav__lang" href="en/" hreflang="en" lang="en" aria-label="EN, English version" data-lang><span>EN</span></a>
     </nav>
   </header>
   <main id="main" tabindex="-1">
@@ -47,9 +52,9 @@
       <p class="hero__who">Video editor, motion e graphic designer.<br />Monto video, animo cose e disegno maghi.</p>
       <a class="hero__go" href="#lavori">Guarda i lavori</a>
     </section>
-    <section class="shelf" id="lavori" data-bars style="--n:9" aria-labelledby="t-lavori">
+    <section class="shelf" id="lavori" data-bars style="--n:9" aria-labelledby="t-work">
       <div class="shelf__pin">
-        <h2 class="vh" id="t-lavori">Lavori</h2>
+        <h2 class="vh" id="t-work">Lavori</h2>
         <div class="filters" role="group" aria-label="Filtra i lavori">
           <button type="button" data-filter="all" aria-pressed="true">Tutto</button>
           <button type="button" data-filter="video" aria-pressed="false">Video</button>
@@ -118,6 +123,6 @@
   <script src="js/cast.js?v=78df0739" defer></script>
   <script src="js/hero.js?v=ae4f53ea" defer></script>
   <script src="js/bars.js?v=34a7831a" defer></script>
-  <script src="js/main.js?v=a98d6741" defer></script>
+  <script src="js/main.js?v=2c03e602" defer></script>
 </body>
 </html>

@@ -21,6 +21,7 @@ python3 -m http.server 5178
 | Email, telefono, social | `js/data.js` → `SITE` |
 | Chi sono, percorso, formazione | `js/data.js` → `ABOUT`, `PATH`, `SCHOOL` |
 | Privacy, termini e cookie | `js/data.js` → `LEGAL` |
+| Tutti i testi in inglese | `js/data.en.js` |
 | Struttura delle pagine | `build.mjs` |
 | Colori, font, impaginazione | `css/style.css` (variabili in `:root`) |
 | Hero: ordine e colori dei personaggi | `js/hero.js` → `SHOW` |
@@ -28,8 +29,12 @@ python3 -m http.server 5178
 | Come si muovono i disegni | `js/cast.js` |
 | Titoli elastici, passaggi fra le pagine, galleria | `js/main.js` |
 
-Non modificare a mano `index.html`, `chi-sono/`, `contatti/`, `lavori/`, `privacy/`, `termini/`, `cookie/`, `404.html`, `robots.txt` e `sitemap.xml`: vengono riscritti a ogni `node build.mjs`.
+Non modificare a mano `index.html`, `chi-sono/`, `contatti/`, `lavori/`, `privacy/`, `termini/`, `cookie/`, `en/`, `404.html`, `robots.txt` e `sitemap.xml`: vengono riscritti a ogni `node build.mjs`.
 Il comando va rilanciato anche dopo una modifica a CSS o JavaScript, così i browser non tengono la versione vecchia.
+
+### Le due lingue
+L'italiano sta alla radice, l'inglese sotto `en/`; il pulsante IT/EN nel menu porta alla stessa pagina nell'altra lingua.
+In `js/data.en.js` ogni testo italiano ha accanto la sua traduzione. Se si cambia o si aggiunge un testo italiano, `node build.mjs` avvisa quale traduzione manca (intanto la pagina inglese mostra l'italiano). Nomi e titoli uguali nelle due lingue vanno in `EN_SAME`; le pagine legali hanno il loro blocco, `LEGAL_EN`.
 
 ### Aggiungere un lavoro
 Copia un blocco in `WORKS`, cambia `id`, testi e immagini, scegli un `color` chiaro (il testo sopra è nero) e dividi il titolo in righe con `lines`.

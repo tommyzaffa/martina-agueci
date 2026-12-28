@@ -1,18 +1,33 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-  <url><loc>https://martinagueci.com/</loc></url>
-  <url><loc>https://martinagueci.com/chi-sono/</loc></url>
-  <url><loc>https://martinagueci.com/contatti/</loc></url>
-  <url><loc>https://martinagueci.com/lavori/utopia/</loc></url>
-  <url><loc>https://martinagueci.com/lavori/merge/</loc></url>
-  <url><loc>https://martinagueci.com/lavori/kuray/</loc></url>
-  <url><loc>https://martinagueci.com/lavori/comensoli/</loc></url>
-  <url><loc>https://martinagueci.com/lavori/these-are-not-songs/</loc></url>
-  <url><loc>https://martinagueci.com/lavori/idros/</loc></url>
-  <url><loc>https://martinagueci.com/lavori/fodup/</loc></url>
-  <url><loc>https://martinagueci.com/lavori/fallen-hot-dogs/</loc></url>
-  <url><loc>https://martinagueci.com/lavori/bosco/</loc></url>
-  <url><loc>https://martinagueci.com/privacy/</loc></url>
-  <url><loc>https://martinagueci.com/termini/</loc></url>
-  <url><loc>https://martinagueci.com/cookie/</loc></url>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">
+  <url><loc>https://martinagueci.com/</loc><xhtml:link rel="alternate" hreflang="it" href="https://martinagueci.com/"/><xhtml:link rel="alternate" hreflang="en" href="https://martinagueci.com/en/"/></url>
+  <url><loc>https://martinagueci.com/chi-sono/</loc><xhtml:link rel="alternate" hreflang="it" href="https://martinagueci.com/chi-sono/"/><xhtml:link rel="alternate" hreflang="en" href="https://martinagueci.com/en/about/"/></url>
+  <url><loc>https://martinagueci.com/contatti/</loc><xhtml:link rel="alternate" hreflang="it" href="https://martinagueci.com/contatti/"/><xhtml:link rel="alternate" hreflang="en" href="https://martinagueci.com/en/contact/"/></url>
+  <url><loc>https://martinagueci.com/lavori/utopia/</loc><xhtml:link rel="alternate" hreflang="it" href="https://martinagueci.com/lavori/utopia/"/><xhtml:link rel="alternate" hreflang="en" href="https://martinagueci.com/en/work/utopia/"/></url>
+  <url><loc>https://martinagueci.com/lavori/merge/</loc><xhtml:link rel="alternate" hreflang="it" href="https://martinagueci.com/lavori/merge/"/><xhtml:link rel="alternate" hreflang="en" href="https://martinagueci.com/en/work/merge/"/></url>
+  <url><loc>https://martinagueci.com/lavori/kuray/</loc><xhtml:link rel="alternate" hreflang="it" href="https://martinagueci.com/lavori/kuray/"/><xhtml:link rel="alternate" hreflang="en" href="https://martinagueci.com/en/work/kuray/"/></url>
+  <url><loc>https://martinagueci.com/lavori/comensoli/</loc><xhtml:link rel="alternate" hreflang="it" href="https://martinagueci.com/lavori/comensoli/"/><xhtml:link rel="alternate" hreflang="en" href="https://martinagueci.com/en/work/comensoli/"/></url>
+  <url><loc>https://martinagueci.com/lavori/these-are-not-songs/</loc><xhtml:link rel="alternate" hreflang="it" href="https://martinagueci.com/lavori/these-are-not-songs/"/><xhtml:link rel="alternate" hreflang="en" href="https://martinagueci.com/en/work/these-are-not-songs/"/></url>
+  <url><loc>https://martinagueci.com/lavori/idros/</loc><xhtml:link rel="alternate" hreflang="it" href="https://martinagueci.com/lavori/idros/"/><xhtml:link rel="alternate" hreflang="en" href="https://martinagueci.com/en/work/idros/"/></url>
+  <url><loc>https://martinagueci.com/lavori/fodup/</loc><xhtml:link rel="alternate" hreflang="it" href="https://martinagueci.com/lavori/fodup/"/><xhtml:link rel="alternate" hreflang="en" href="https://martinagueci.com/en/work/fodup/"/></url>
+  <url><loc>https://martinagueci.com/lavori/fallen-hot-dogs/</loc><xhtml:link rel="alternate" hreflang="it" href="https://martinagueci.com/lavori/fallen-hot-dogs/"/><xhtml:link rel="alternate" hreflang="en" href="https://martinagueci.com/en/work/fallen-hot-dogs/"/></url>
+  <url><loc>https://martinagueci.com/lavori/bosco/</loc><xhtml:link rel="alternate" hreflang="it" href="https://martinagueci.com/lavori/bosco/"/><xhtml:link rel="alternate" hreflang="en" href="https://martinagueci.com/en/work/bosco/"/></url>
+  <url><loc>https://martinagueci.com/privacy/</loc><xhtml:link rel="alternate" hreflang="it" href="https://martinagueci.com/privacy/"/><xhtml:link rel="alternate" hreflang="en" href="https://martinagueci.com/en/privacy/"/></url>
+  <url><loc>https://martinagueci.com/termini/</loc><xhtml:link rel="alternate" hreflang="it" href="https://martinagueci.com/termini/"/><xhtml:link rel="alternate" hreflang="en" href="https://martinagueci.com/en/terms/"/></url>
+  <url><loc>https://martinagueci.com/cookie/</loc><xhtml:link rel="alternate" hreflang="it" href="https://martinagueci.com/cookie/"/><xhtml:link rel="alternate" hreflang="en" href="https://martinagueci.com/en/cookies/"/></url>
+  <url><loc>https://martinagueci.com/en/</loc><xhtml:link rel="alternate" hreflang="it" href="https://martinagueci.com/"/><xhtml:link rel="alternate" hreflang="en" href="https://martinagueci.com/en/"/></url>
+  <url><loc>https://martinagueci.com/en/about/</loc><xhtml:link rel="alternate" hreflang="it" href="https://martinagueci.com/chi-sono/"/><xhtml:link rel="alternate" hreflang="en" href="https://martinagueci.com/en/about/"/></url>
+  <url><loc>https://martinagueci.com/en/contact/</loc><xhtml:link rel="alternate" hreflang="it" href="https://martinagueci.com/contatti/"/><xhtml:link rel="alternate" hreflang="en" href="https://martinagueci.com/en/contact/"/></url>
+  <url><loc>https://martinagueci.com/en/work/utopia/</loc><xhtml:link rel="alternate" hreflang="it" href="https://martinagueci.com/lavori/utopia/"/><xhtml:link rel="alternate" hreflang="en" href="https://martinagueci.com/en/work/utopia/"/></url>
+  <url><loc>https://martinagueci.com/en/work/merge/</loc><xhtml:link rel="alternate" hreflang="it" href="https://martinagueci.com/lavori/merge/"/><xhtml:link rel="alternate" hreflang="en" href="https://martinagueci.com/en/work/merge/"/></url>
+  <url><loc>https://martinagueci.com/en/work/kuray/</loc><xhtml:link rel="alternate" hreflang="it" href="https://martinagueci.com/lavori/kuray/"/><xhtml:link rel="alternate" hreflang="en" href="https://martinagueci.com/en/work/kuray/"/></url>
+  <url><loc>https://martinagueci.com/en/work/comensoli/</loc><xhtml:link rel="alternate" hreflang="it" href="https://martinagueci.com/lavori/comensoli/"/><xhtml:link rel="alternate" hreflang="en" href="https://martinagueci.com/en/work/comensoli/"/></url>
+  <url><loc>https://martinagueci.com/en/work/these-are-not-songs/</loc><xhtml:link rel="alternate" hreflang="it" href="https://martinagueci.com/lavori/these-are-not-songs/"/><xhtml:link rel="alternate" hreflang="en" href="https://martinagueci.com/en/work/these-are-not-songs/"/></url>
+  <url><loc>https://martinagueci.com/en/work/idros/</loc><xhtml:link rel="alternate" hreflang="it" href="https://martinagueci.com/lavori/idros/"/><xhtml:link rel="alternate" hreflang="en" href="https://martinagueci.com/en/work/idros/"/></url>
+  <url><loc>https://martinagueci.com/en/work/fodup/</loc><xhtml:link rel="alternate" hreflang="it" href="https://martinagueci.com/lavori/fodup/"/><xhtml:link rel="alternate" hreflang="en" href="https://martinagueci.com/en/work/fodup/"/></url>
+  <url><loc>https://martinagueci.com/en/work/fallen-hot-dogs/</loc><xhtml:link rel="alternate" hreflang="it" href="https://martinagueci.com/lavori/fallen-hot-dogs/"/><xhtml:link rel="alternate" hreflang="en" href="https://martinagueci.com/en/work/fallen-hot-dogs/"/></url>
+  <url><loc>https://martinagueci.com/en/work/bosco/</loc><xhtml:link rel="alternate" hreflang="it" href="https://martinagueci.com/lavori/bosco/"/><xhtml:link rel="alternate" hreflang="en" href="https://martinagueci.com/en/work/bosco/"/></url>
+  <url><loc>https://martinagueci.com/en/privacy/</loc><xhtml:link rel="alternate" hreflang="it" href="https://martinagueci.com/privacy/"/><xhtml:link rel="alternate" hreflang="en" href="https://martinagueci.com/en/privacy/"/></url>
+  <url><loc>https://martinagueci.com/en/terms/</loc><xhtml:link rel="alternate" hreflang="it" href="https://martinagueci.com/termini/"/><xhtml:link rel="alternate" hreflang="en" href="https://martinagueci.com/en/terms/"/></url>
+  <url><loc>https://martinagueci.com/en/cookies/</loc><xhtml:link rel="alternate" hreflang="it" href="https://martinagueci.com/cookie/"/><xhtml:link rel="alternate" hreflang="en" href="https://martinagueci.com/en/cookies/"/></url>
 </urlset>
