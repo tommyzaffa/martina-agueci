@@ -45,7 +45,7 @@
     adv(c, t) { return t < 0.5 ? lerp(c.w[0], c.w[1], t * 2) : lerp(c.w[1], c.w[2], t * 2 - 1); }
     fit() {
       const cs = getComputedStyle(this.el), W = (this.W = this.el.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight));
-      const cap = (innerHeight * (parseFloat(cs.getPropertyValue("--tall")) || 0.5)) / this.lines.length;
+      const cap = (T.vh() * (parseFloat(cs.getPropertyValue("--tall")) || 0.5)) / this.lines.length;
       this.lines.forEach((l) => {
         const mid = l.ch.reduce((a, c) => a + this.adv(c, 0.22), 0);
         const max = l.ch.reduce((a, c) => a + c.w[2], 0);
@@ -173,6 +173,8 @@
     nav.classList.toggle("is-past", y > line); T.tint();
     document.body.classList.toggle("is-down", y > line && !$("[data-foot]").hidden); // più giù la pagina è bianca
     if (y > 160 && y > lastY + 4) nav.classList.add("is-away"); else if (y < lastY - 4 || y <= 160) nav.classList.remove("is-away");
+    // col dito, nella copertina il menu sta solo in cima: più giù passerebbe sopra le frasi e il nome
+    if (!T.fine && p === "home" && y > 12 && y <= line) nav.classList.add("is-away");
     // al computer i filtri dei lavori stanno in cima alla sezione: lì il menu si toglie di mezzo
     const top = T.fine && p === "home" && innerWidth >= 760 ? $("#lavori").getBoundingClientRect().top : 1e4;
     if (top < 50 && top > -60) nav.classList.add("is-away");

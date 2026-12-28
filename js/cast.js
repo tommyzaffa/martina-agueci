@@ -9,6 +9,23 @@
   const T = (window.T = window.T || {});
   T.calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
   T.fine = matchMedia("(hover: hover) and (pointer: fine)").matches;
+
+  /* Su Chrome per iPhone svh e lvh cambiano quando la barra del browser sparisce, e la pagina "salta" mentre si scorre.
+     Col dito si misura all'apertura e si rimisura solo girando il telefono (o se lo spazio diventa più piccolo). */
+  T.vh = () => innerHeight;
+  if (!T.fine) {
+    const root = document.documentElement, probe = document.createElement("i"); let w = 0, sv = 0, moved = false;
+    probe.style.cssText = "position:absolute;top:0;width:0;visibility:hidden;pointer-events:none"; document.body.append(probe);
+    const read = (u) => { probe.style.height = "100" + u; const h = probe.getBoundingClientRect().height / 100; probe.style.height = "0"; return h; };
+    const fix = () => {
+      const cw = root.clientWidth, turned = cw !== w, s = read("svh"); if (!s || (!turned && moved && s >= sv - 0.01)) return;
+      if (turned) { w = cw; moved = false; }
+      if (!moved) root.style.setProperty("--lv", read("lvh") + "px");
+      root.style.setProperty("--sv", (sv = s) + "px");
+    };
+    fix(); addEventListener("resize", fix); addEventListener("touchstart", () => { moved = true; }, { passive: true });
+    T.vh = () => sv * 100 || innerHeight;
+  }
   T.root = document.currentScript.src.replace(/js\/cast\.js.*$/, "");
   const clamp = (T.clamp = (v, a, b) => Math.max(a, Math.min(b, v)));
   const lerp = (T.lerp = (a, b, t) => a + (b - a) * t);

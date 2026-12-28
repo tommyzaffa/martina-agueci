@@ -81,7 +81,7 @@
   T.Hero = class Hero {
     constructor(el, signal) {
       this.el = el; this.cv = el.querySelector("canvas"); this.ctx = this.cv.getContext("2d");
-      this.btn = el.querySelector("[data-swap]"); this.note = el.querySelector(".hero__note"); this.go = el.querySelector(".hero__go");
+      this.btn = el.querySelector("[data-swap]"); this.note = el.querySelector(".hero__note"); this.go = el.querySelector(".hero__go"); this.who = el.querySelector(".hero__who");
       this.i = 0; this.actor = new T.Actor(SHOW[0].id); this.leaving = null;
       this.bg = SHOW[0].bg; this.wave = null; this.touched = false; this.idle = 0; this.open = T.calm ? 1 : 0;
       this.L = Array.from({ length: N }, () => [0, 0]); this.R = Array.from({ length: N }, () => [0, 0]); this.D = Array.from({ length: N }, () => [0, 0]);
@@ -109,7 +109,7 @@
       // in verticale il nome comincia sotto le frasi; hid = quanto resta coperto dalla barra del browser
       this.hid = this.side ? 0 : parseFloat(getComputedStyle(this.go).bottom) || 0;
       this.top = this.side ? clamp(h * 0.115, 52, 120) : Math.max(76, this.note.offsetTop + this.note.offsetHeight + clamp(h * 0.026, 14, 30));
-      this.floor = this.side ? h - clamp(h * 0.13, 58, 130) : h - 8;
+      this.floor = this.side ? Math.min(h - clamp(h * 0.13, 58, 130), this.who.offsetTop - 8) : h - 8;
       this.fit(this.actor, SHOW[this.i]); this.first = true;
     }
     fit(a, s) {

@@ -10,7 +10,7 @@
 
   T.Bars = class Bars {
     constructor(el, signal, stages) {
-      this.el = el; this.box = el.querySelector(".bars"); this.bars = [...el.querySelectorAll(".bar")];
+      this.el = el; this.box = el.querySelector(".bars"); this.pin = el.querySelector(".shelf__pin"); this.bars = [...el.querySelectorAll(".bar")];
       this.w = this.bars.map(() => [0, 0]); this.on = this.bars.map(() => true);
       this.i = 0; this.pick = 0; this.playing = null; this.lx = this.ly = -1;
       this.catEl = el.querySelector("[data-cat]"); this.cat = stages.find((s) => s.el === this.catEl); this.cx = [0, 0]; this.first = true;
@@ -33,7 +33,7 @@
       }, opt);
       if (!T.fine) addEventListener("scroll", () => {
         if (!this.seen) return;
-        const r = el.getBoundingClientRect(), range = r.height - innerHeight, p = clamp(-r.top / range, 0, 0.9999), v = this.visible(), k = Math.floor(p * v.length);
+        const r = el.getBoundingClientRect(), range = r.height - this.pin.offsetHeight, p = clamp(-r.top / range, 0, 0.9999), v = this.visible(), k = Math.floor(p * v.length);
         if (k !== this.pick) { this.pick = k; this.open(v[k]); }
       }, { signal, passive: true });
       this.bars.forEach((b, i) => {
