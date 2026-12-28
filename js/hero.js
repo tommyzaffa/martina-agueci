@@ -9,6 +9,7 @@
   const T = window.T, { clamp, lerp, spring } = T;
 
   // chi entra in scena, su che colore, quanto è alto (rispetto alla copertina)
+  // sul telefono: x = posizione orizzontale, big = quanto è più grande, per non finire con la faccia dietro la barra del browser
   const SHOW = [
     { id: "tina", bg: "#C5ABF2", h: 0.74 },
     { id: "mago", bg: "#FFE75E", h: 0.8 },
@@ -16,8 +17,8 @@
     { id: "strega", bg: "#8FD0AC", h: 0.8 },
     { id: "giraffa", bg: "#C5ABF2", h: 0.84 },
     { id: "goblin", bg: "#FFE75E", h: 0.56 },
-    { id: "gattone", bg: "#83BFF2", h: 0.54 },
-    { id: "corna", bg: "#FF9D57", h: 0.6, sink: 0.045 },
+    { id: "gattone", bg: "#83BFF2", h: 0.54, x: 0.56 },
+    { id: "corna", bg: "#FF9D57", h: 0.6, sink: 0.045, big: 1.2, x: 0.63 },
   ];
 
   /* ---------- le lettere, in un quadrato 0–1 ----------
@@ -80,7 +81,7 @@
   T.Hero = class Hero {
     constructor(el, signal) {
       this.el = el; this.cv = el.querySelector("canvas"); this.ctx = this.cv.getContext("2d");
-      this.btn = el.querySelector("[data-swap]");
+      this.btn = el.querySelector("[data-swap]"); this.note = el.querySelector(".hero__note"); this.go = el.querySelector(".hero__go");
       this.i = 0; this.actor = new T.Actor(SHOW[0].id); this.leaving = null;
       this.bg = SHOW[0].bg; this.wave = null; this.touched = false; this.idle = 0; this.open = T.calm ? 1 : 0;
       this.L = Array.from({ length: N }, () => [0, 0]); this.R = Array.from({ length: N }, () => [0, 0]); this.D = Array.from({ length: N }, () => [0, 0]);
@@ -105,18 +106,22 @@
       this.cv.width = Math.round(w * this.dpr); this.cv.height = Math.round(h * this.dpr);
       this.side = !matchMedia("(max-aspect-ratio: 108/100)").matches; // orizzontale: lettere ai lati. verticale: lettere sopra
       this.pad = clamp(w * 0.022, 14, 40);
-      this.top = this.side ? clamp(h * 0.115, 52, 120) : 76;
+      // in verticale il nome comincia sotto le frasi; hid = quanto resta coperto dalla barra del browser
+      this.hid = this.side ? 0 : parseFloat(getComputedStyle(this.go).bottom) || 0;
+      this.top = this.side ? clamp(h * 0.115, 52, 120) : Math.max(76, this.note.offsetTop + this.note.offsetHeight + clamp(h * 0.026, 14, 30));
       this.floor = this.side ? h - clamp(h * 0.13, 58, 130) : h - 8;
       this.fit(this.actor, SHOW[this.i]); this.first = true;
     }
     fit(a, s) {
-      const d = a.d;
-      let H = this.side ? this.h * s.h : this.h * s.h * 0.74;
-      H = Math.min(H, (this.w * (this.side ? 0.4 : 0.76)) / (d.w / d.h));
-      a.h = H; a.x = this.w / 2;
+      const d = a.d, stands = STANDS.includes(a.id), see = this.h - this.hid, low = stands ? 0 : this.hid, big = low ? s.big || 1 : 1;
+      let H = this.side ? this.h * s.h : (see * s.h * 0.74 + low * 0.7) * big;
+      H = Math.min(H, (this.w * (this.side ? 0.4 : low ? 0.9 * big : 0.76)) / (d.w / d.h));
+      if (!this.side) H = Math.min(H, see + low - this.top - Math.max(110, see * 0.17)); // spazio per il nome
+      a.h = H; a.x = this.w * (this.side ? 0.5 : s.x || 0.54); // in verticale un filo a destra: a sinistra c'è l'etichetta
       // chi ha i piedi sta in piedi, chi è disegnato a mezzo busto sbuca dal bordo
-      a.ground = STANDS.includes(a.id) ? this.h - (this.side ? this.h * 0.035 : 8) : this.h + 2 + H * (s.sink || 0);
+      a.ground = stands ? see - (this.side ? this.h * 0.035 : 10) : this.h + 2 + H * (s.sink || 0);
     }
+    paint(c) { if (c === this.now) return; this.now = c; this.el.style.setProperty("--bg", c); document.body.style.setProperty("--c", c); T.tint?.(); }
     /* cambio di scena: il vecchio si tuffa, sale un'onda del nuovo colore */
     swap(auto) {
       if (!auto) this.touched = true;
@@ -127,7 +132,7 @@
         this.i = n;
         const next = new T.Actor(s.id); this.fit(next, s);
         next.sheet = null; T.load(s.id).then((sh) => (next.sheet = sh));
-        if (T.calm) { this.actor = next; this.bg = s.bg; this.el.style.setProperty("--bg", s.bg); this.busy = false; setTimeout(() => this.still()); return; }
+        if (T.calm) { this.actor = next; this.bg = s.bg; this.paint(s.bg); this.busy = false; setTimeout(() => this.still()); return; }
         this.leaving = this.actor; this.leaving.held = false; this.leaving.leave();
         this.wave = { color: s.bg, t: 0 };
         setTimeout(() => { this.actor = next; next.enter(); }, 300);
@@ -254,7 +259,7 @@
       if (this.ready) this.open = Math.min(1, this.open + dt / 0.95);
       a.update(dt, T.lookFrom(r.left + a.x, r.top + a.ground - a.h * 0.7));
       if (this.leaving && this.leaving !== a) this.leaving.update(dt, null);
-      if (this.wave) { this.wave.t += dt / 0.85; if (this.wave.t >= 1) { this.bg = this.wave.color; this.wave = null; } if (this.wave && this.wave.t > 0.55) this.el.style.setProperty("--bg", this.wave.color); }
+      if (this.wave) { this.wave.t += dt / 0.85; if (this.wave.t >= 1) { this.bg = this.wave.color; this.wave = null; } if (this.wave && this.wave.t > 0.55) this.paint(this.wave.color); }
       if (!this.touched && !document.hidden) { this.idle += dt; if (this.idle > 7) this.swap(true); }
       this.edges(dt); this.draw(t);
     }

@@ -165,10 +165,13 @@
   }
 
   /* ---------- navigazione in alto ---------- */
-  const nav = $("[data-nav]"); let lastY = scrollY;
+  const nav = $("[data-nav]"), meta = $('meta[name="theme-color"]'); let lastY = scrollY;
+  // la barra del browser prende il colore della pagina, o il bianco quando si è scesi
+  T.tint = () => { const c = nav.classList.contains("is-past") ? "#ffffff" : getComputedStyle(document.body).getPropertyValue("--c").trim(); if (meta.content !== c) meta.content = c; };
   function onScroll() {
     const y = scrollY, p = document.body.dataset.page, line = p === "home" ? innerHeight * 0.7 : 40;
-    nav.classList.toggle("is-past", y > line);
+    nav.classList.toggle("is-past", y > line); T.tint();
+    document.body.classList.toggle("is-down", y > line && !$("[data-foot]").hidden); // più giù la pagina è bianca
     if (y > 160 && y > lastY + 4) nav.classList.add("is-away"); else if (y < lastY - 4 || y <= 160) nav.classList.remove("is-away");
     // al computer i filtri dei lavori stanno in cima alla sezione: lì il menu si toglie di mezzo
     const top = T.fine && p === "home" && innerWidth >= 760 ? $("#lavori").getBoundingClientRect().top : 1e4;
